@@ -1,0 +1,48 @@
+{
+  "_help": "Orchestrator configuration for this project. Read by director, the PMs and the hooks.",
+  "baseBranch": "main",
+  "merge": "human",
+  "_help_merge": "human = director prepares the merge and stops; auto = director merges once everything is CONFIRMED and green on the merged result.",
+  "domains": ["frontend", "backend", "db"],
+  "_help_domains": "Active project managers. Add \"mobile\" for pm-mobile.",
+  "stack": {
+    "web": "nextjs",
+    "css": "tailwind",
+    "animations": "react-bits",
+    "db": "supabase",
+    "payments": "stripe",
+    "email": "resend",
+    "mobile": "flutter"
+  },
+  "commands": {
+    "install": "npm ci",
+    "dev": "npm run dev",
+    "typecheck": "npx tsc --noEmit",
+    "lint": "npm run lint",
+    "test": "npm test",
+    "e2e": "npx playwright test",
+    "build": "npm run build",
+    "mobileAnalyze": "flutter analyze",
+    "mobileTest": "flutter test"
+  },
+  "prodCommands": [
+    "supabase db push",
+    "supabase migration up --linked",
+    "prisma migrate deploy",
+    "drizzle-kit push",
+    "neonctl",
+    "vercel --prod",
+    "vercel deploy --prod",
+    "stripe --live",
+    "flutter build appbundle",
+    "flutter build ipa"
+  ],
+  "_help_prodCommands": "Any Bash command containing one of these strings asks for human confirmation (denied in an unattended run).",
+  "parallel": {
+    "projectManagers": 4,
+    "devsPerManager": 3,
+    "checksPerDev": 2
+  },
+  "extraFloorMap": {},
+  "_help_extraFloorMap": "To add a domain without editing floors.mjs: { \"director\": [\"pm-infra\"], \"pm-infra\": [\"dev-infra\"], \"dev-infra\": [\"reader\", \"checker\"] }"
+}
