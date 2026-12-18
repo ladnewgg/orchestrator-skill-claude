@@ -27,11 +27,13 @@ A brief holds **what is needed to succeed, nothing more**. No conversation histo
 # BRIEF <package> — <pm-xxx>
 Goal: <one sentence, as an observable result>
 Worktree: <ABSOLUTE path>  · Branch: <branch>  · Base: <base>
-Scope (only files you may modify): <globs>
+Scope (only files you may modify): <globs, including the brick CLAUDE.md files of the folders changed>
+Read first: root CLAUDE.md + <brick>/CLAUDE.md, … (project memory — replaces exploring the code)
 Invariant: <what must never break>
 Contracts: consumes <…>; produces <…> (see PLAN.md §Contracts — do not modify)
 Done when: <verifiable criteria, 3 to 6>
-Skills to invoke: <list>  · MCP: <list, read-only unless stated>
+Skills to invoke: <list, including the config's houseSkills for this domain and "all">  · MCP: <list, read-only unless stated>
+Memory upkeep: update <brick>/CLAUDE.md in the same commit as the code
 Checks: <commands, through heavy.mjs>
 Active lessons that apply: <0 to 3 lines>
 Budget: ≤ 3 devs in parallel, ≤ 2 fix rounds per dev
@@ -56,6 +58,7 @@ Possible statuses: `DONE`, `PARTIAL`, `BLOCKED` (for review: `CONFIRMED`, `REJEC
 STATUS: DONE | PARTIAL | BLOCKED
 Done: <bullets, one line each>
 Files: <list or "see commit <sha>">
+Memory: <brick CLAUDE.md files updated, and what changed — or "no change needed">  (PM reports only)
 Verified (with evidence): <command → result>  |  Inferred (not verified): <…>
 Not run: <missing skills/MCP/checks>
 Risks / questions for the floor above: <0 to 3>
@@ -83,4 +86,6 @@ Scans: CodeRabbit <n blocking>, Aikido <n critical/high>, e2e <x/y>
 {"date":"2026-12-18","run":"2026-12-18-payments","package":"api","floor":2,"symptom":"…","cause":"…","rule_candidate":"…"}
 ```
 
-Never any secret, email address, name or personal data. A rule seen two or more times is promoted to `LESSONS-ACTIVE.md` (≤ 30 lines, most useful first), which `director` re-reads when opening each run and quotes in the briefs.
+Never any secret, email address, name or personal data. A rule seen two or more times is promoted:
+- a **code pitfall** → the Pitfalls section of the brick's `CLAUDE.md` (or the root index if it crosses bricks), so every agent working there gets it automatically;
+- a lesson about the **orchestration process** (briefs, budgets, dispatch, tools) → `LESSONS-ACTIVE.md` (≤ 30 lines, most useful first), which `director` re-reads when opening each run and quotes in the briefs.

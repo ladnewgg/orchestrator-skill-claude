@@ -18,9 +18,14 @@
 - Areas for floor 3 to scan: <files / routes>
 
 ## Packages
-| Package | PM | Branch | Scope (globs) | Invariant | Done when | Skills · MCP | Depends on |
-|---|---|---|---|---|---|---|---|
-| | | | | | | | |
+| Package | PM | Branch | Scope (globs, incl. brick CLAUDE.md) | Read first (brick CLAUDE.md) | Invariant | Done when | Skills (incl. houseSkills) · MCP | Depends on |
+|---|---|---|---|---|---|---|---|---|
+| | | | | | | | | |
+
+## Project memory
+- What the memory already answered: <…>
+- Gaps covered by reconnaissance: <…>
+- Expected memory updates: <brick files per package; root index, TODO, ROADMAP, DECISIONS at close>
 
 ## Checks
 - Per package: <typecheck, lint, targeted tests, CodeRabbit, Aikido>

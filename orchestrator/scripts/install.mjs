@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Installs the orchestrator into the current project (root of a git repository).
-//   node <skill-folder>/scripts/install.mjs [--force]
+//   node <skill-folder>/scripts/install.mjs [--force] [--with-memory]
 // --force rewrites agents, hooks and scripts; the config and settings.json are never overwritten.
+// --with-memory adds a project-memory skeleton (root CLAUDE.md index, docs/TODO.md, ROADMAP.md, DECISIONS.md)
+//   where those files don't exist yet; an existing CLAUDE.md is never touched.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -52,6 +54,14 @@ if (!fs.existsSync(path.join(ledger, 'lessons.jsonl'))) {
 const runs = path.join(project, 'docs', 'orchestration', 'runs');
 fs.mkdirSync(runs, { recursive: true });
 if (!fs.existsSync(path.join(runs, '.gitkeep'))) fs.writeFileSync(path.join(runs, '.gitkeep'), '');
+
+// 3b. Project memory skeleton (only with --with-memory, never overwrites)
+if (process.argv.includes('--with-memory')) {
+  const memory = path.join(skill, 'templates', 'project-memory');
+  copy(path.join(memory, 'CLAUDE.root.md'), path.join(project, 'CLAUDE.md'), false);
+  for (const f of ['TODO.md', 'ROADMAP.md', 'DECISIONS.md']) copy(path.join(memory, f), path.join(project, 'docs', f), false);
+  summary.push('note       brick template: <skill>/templates/project-memory/CLAUDE.brick.md');
+}
 
 // 4. Merge settings.json (additions only, backup first)
 const settingsFile = path.join(claude, 'settings.json');

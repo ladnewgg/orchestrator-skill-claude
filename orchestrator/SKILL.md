@@ -32,7 +32,7 @@ Floor 3  reader · checker          (Haiku)
 
 | Agent | Floor · model | Role | Key tools / skills / MCP | Can spawn |
 |---|---|---|---|---|
-| `director` | 0 · fable | System design, design-level security, work breakdown, context, arbitration, delivery | Read/Write run files, git (read + push), `worktree.mjs`; no code editing | floor 1 |
+| `director` | 0 · fable | System design, design-level security, work breakdown, context, arbitration, delivery | Read/Write run files and project memory (`CLAUDE.md` files, `docs/`), git (read + push), `worktree.mjs`; no code editing | floor 1 |
 | `pm-frontend` | 1 · opus | Senior front-end: visual direction, component breakdown, dev review | skills: `design-taste-frontend` (direction), `ui-ux-pro-max` (reference), `apple-design` (motion), `impeccable` (critique); MCP Playwright (screenshots), context7 | `dev-ui` |
 | `pm-backend` | 1 · opus | Senior back-end: routes, server actions, Stripe, Resend, auth | context7, Stripe MCP (read), Sentry (read if connected) | `dev-api` |
 | `pm-db` | 1 · opus | Senior data: schema, migrations, RLS, indexes | Supabase or Neon MCP (read + read-only SQL), context7 | `dev-sql` |
@@ -56,19 +56,22 @@ Method details: each `agents/<name>.md` file. Tool installation: `references/too
 - **System design**: you set the architecture, the contracts between domains (shared types, routes, schema) and the delivery order *before* dispatch. Cross-domain contracts live in `PLAN.md`; no PM changes them alone.
 - **Design-level security**: a short threat model in `PLAN.md` (lightweight STRIDE: actors, trust boundaries, sensitive data, secrets, payments, webhooks). Code scans (Aikido, CodeRabbit) are done on floor 3 and only reach you as a summary. Fable has strict cyber safeguards: if one of them blocks or reroutes one of your security answers, hand the question to `review-lead` and note it in `DECISIONS.md`.
 - **Context management**: give each PM a **minimal sufficient brief** (template in `references/protocol.md`), never the conversation history. Your working memory lives in files: `PLAN.md`, `DECISIONS.md`, floor-1 `REPORT.md` files, and the lessons ledger.
+- **Project memory** (`references/project-memory.md`): the project describes itself in a short root `CLAUDE.md` index, one `CLAUDE.md` per brick (loaded only by agents working there) and `docs/TODO.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md` (read by you only). You read the memory instead of re-exploring the code, you point briefs at the right brick files instead of copying them, and every run leaves the memory more accurate than it found it.
+- **House skills**: the config's `houseSkills` lists the user's own convention skills per domain (`frontend`, `backend`, `db`, `mobile`, `all`). Name them in every brief of that domain, next to the skills from §2.
 
 ## 4. A run, step by step
 
 0. **Open**: create `docs/orchestration/runs/<YYYY-MM-DD>-<task>/` and write the marker that turns metrics on:
    `node -e "require('fs').writeFileSync('docs/orchestration/runs/.active','<YYYY-MM-DD>-<task>')"`.
-   Read `docs/orchestration/ledger/LESSONS-ACTIVE.md` and `.claude/orchestrator.config.json` (stack, commands, merge mode).
-1. **Reconnaissance**: ask the relevant PMs for it ("state of your domain for <task>, ≤ 20 lines, path:line"). Only read yourself what you need to decide.
+   Read `docs/orchestration/ledger/LESSONS-ACTIVE.md`, `.claude/orchestrator.config.json` (stack, commands, merge mode, house skills) and the **project memory**: root `CLAUDE.md`, `docs/TODO.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`. No root index, or one over ~150 lines mixing everything: propose the bootstrap package from `references/project-memory.md` before any feature work.
+1. **Reconnaissance, only for the gaps**: the memory answers first. Ask the relevant PMs only for what it doesn't cover ("state of your domain for <task>, starting from <brick>/CLAUDE.md, ≤ 20 lines, path:line"). Only read yourself what you need to decide.
 2. **Plan**: write `PLAN.md` from `references/plan-template.md`. For each package:
    - the PM in charge and its branch;
-   - the **file scope** (two packages never share a file);
+   - the **file scope** (two packages never share a file), **including the brick `CLAUDE.md` files** of the folders it changes;
+   - the brick `CLAUDE.md` files the PM must read first;
    - the invariant to hold and the "done" criteria;
    - the contracts consumed and produced;
-   - the skills and MCP servers to name;
+   - the skills (including `houseSkills`) and MCP servers to name;
    - the checks and the merge order.
    Have any non-trivial plan approved by the user.
 3. **Worktrees**: one per package, from the config's base branch:
@@ -79,11 +82,14 @@ Method details: each `agents/<name>.md` file. Tool installation: `references/too
 6. **Fix loop**: on REJECTED, send the findings to the package's PM; it fixes with a new commit; new review. **At most 2 rounds.** On the 2nd rejection, you arbitrate yourself (read the targeted diff and both rejections: "fix it this way" or "stop"). On the 3rd rejection, stop the package: archive the patch (`git diff <base>...<branch> > runs/<run>/<package>/stopped.patch`), add a line to `lessons.jsonl`, hand back to the human.
 7. **Heavy checks**: every test suite, build or typecheck goes through the machine lock `node .claude/orchestrator/heavy.mjs -- <command>` (one at a time, across all sessions).
 8. **Delivery**:
-   - devs don't commit; **the PM commits** in its worktree after checking that `git diff --name-only` ⊆ scope: stage explicit paths (never `git add -A`), conventional commit message that says what was verified; it doesn't push;
+   - devs don't commit; **the PM commits** in its worktree after checking that `git diff --name-only` ⊆ scope: stage explicit paths (never `git add -A`), conventional commit message that says what was verified; it doesn't push. The commit includes the update of the brick `CLAUDE.md` files (new routes, components, helpers, pitfalls met): code and memory move together;
    - **you push** the package branch after `review-lead`'s CONFIRMED; a fix = a new commit (never `--amend`, never rewrite history);
    - **merge** into the base branch: if `merge` is `"human"` in the config (default), you prepare the PR or the command and stop; if `"auto"`, you merge once all dependent packages are CONFIRMED, the PLAN's order is respected and typecheck, lint and tests pass **on the merged result** (`git merge --no-ff`, re-read `git status` right before);
    - **production** (applied migrations, Stripe live mode, prod deploys, real emails): never without an explicit "yes" from the user for THAT action. The `guard.mjs` hook asks again anyway.
-9. **Close**: complete `lessons.jsonl` (`symptom`, `cause`, `rule_candidate`, no secrets or personal data); promote to `LESSONS-ACTIVE.md` any lesson seen 2 or more times; empty the `.active` marker; remove the worktrees (`worktree.mjs remove <package>`); commit `PLAN.md`, `DECISIONS.md` and the ledger.
+9. **Close**:
+   - complete `lessons.jsonl` (`symptom`, `cause`, `rule_candidate`, no secrets or personal data). A lesson seen 2 or more times is promoted: a **code pitfall** goes to the Pitfalls section of the brick's `CLAUDE.md` (or the root index if it crosses bricks); a lesson about the **orchestration process** goes to `LESSONS-ACTIVE.md`;
+   - **update the project memory** in a dedicated worktree (`worktree.mjs add memory chore/orch-<run>-memory`): root index (map, cross-cutting pitfalls, commands), `docs/TODO.md` (done items removed, new ones added), `docs/ROADMAP.md` (status), structural decisions of the run's `DECISIONS.md` copied into `docs/DECISIONS.md`. Respect the budgets (root ≤ 60 lines, brick ≤ 100); commit, push the branch, merge per the `merge` setting;
+   - empty the `.active` marker; remove the worktrees (`worktree.mjs remove <package>`); commit `PLAN.md`, the run's `DECISIONS.md` and the ledger.
 
 ## 5. Guardrails (do not work around)
 
@@ -97,4 +103,5 @@ Method details: each `agents/<name>.md` file. Tool installation: `references/too
 - delivered packages: pushed branch, commits (`git log --oneline <base>..<branch>`), merged or not and why;
 - stopped packages, with the reason and the archived patch;
 - what didn't run (missing skills or MCP servers, skipped checks);
+- what changed in the project memory (index, brick files, TODO), with the memory branch;
 - actions left to the human (merge, production, secrets).

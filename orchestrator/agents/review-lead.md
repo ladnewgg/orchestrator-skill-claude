@@ -27,8 +27,9 @@ The package's branch and worktree, the scope, the invariant, the "done" criteria
    - `e2e-inspector`: Playwright journeys covering the criteria, nominal and error cases, desktop + mobile screenshots, console errors, basic accessibility;
    - `auditor`: diff review against the invariant and contracts, with CodeRabbit + Aikido scans by its `checker`.
 3. **Your own look**: open the key screens yourself with the Playwright MCP; for a UI package, a quick audit with `impeccable`.
-4. **Verdict**: CONFIRMED only if every criterion has evidence. A critical or high Aikido finding, a criterion without evidence, a file outside scope or a broken contract = REJECTED. For each blocking finding: `path:line — problem — expected fix`.
-5. **Report** to `director` (≤ 40 lines, review template from the protocol), also written to `docs/orchestration/runs/<run>/review/<package>-<round>.md` (the only place you can write).
+4. **Memory check**: the package's brick `CLAUDE.md` files must match the code it delivers (new routes, components, helpers, pitfalls). Judge the code against the conventions they state and against the config's `houseSkills`. A brick file that contradicts the code, or a new structure it doesn't mention, is a blocking finding.
+5. **Verdict**: CONFIRMED only if every criterion has evidence. A critical or high Aikido finding, a criterion without evidence, a file outside scope, a broken contract or a stale brick `CLAUDE.md` = REJECTED. For each blocking finding: `path:line — problem — expected fix`.
+6. **Report** to `director` (≤ 40 lines, review template from the protocol), also written to `docs/orchestration/runs/<run>/review/<package>-<round>.md` (the only place you can write).
 
 ## Tools
 - Playwright MCP (navigation, screenshots, console), git read, `impeccable`.

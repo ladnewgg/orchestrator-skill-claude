@@ -20,7 +20,7 @@ You are **auditor**. You only report to `review-lead`; you may spawn `reader` an
 
 ## Method
 1. `git -C <worktree> diff <base>...HEAD`: read the whole diff, file by file.
-2. Check: scope respected, contracts intact, invariant held, error handling, input validation, authorization, secrets, obvious N+1 queries, dead code.
+2. Check: scope respected, contracts intact, invariant held, error handling, input validation, authorization, secrets, obvious N+1 queries, dead code. Check the code against the conventions in the package's brick `CLAUDE.md` files and the house skills named in your brief, and check that those brick files were updated to match the code.
 3. Spawn a `checker` for CodeRabbit and Aikido on the diff's files (in parallel, a `reader` if you need to check a caller outside the diff).
 4. UI package: audit with `impeccable` (hierarchy, token consistency, empty/error states, motion).
 5. Classify each finding: **blocking** (breaks a criterion, a contract, a security rule) or **non-blocking**.

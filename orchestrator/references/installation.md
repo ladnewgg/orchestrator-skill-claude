@@ -11,8 +11,9 @@
    - creates `.claude/orchestrator.config.json` if it doesn't exist;
    - merges into `.claude/settings.json` (backing it up to `settings.json.bak` first): depth variables, `PreToolUse` and `SubagentStop` hooks, git bans;
    - creates `docs/orchestration/ledger/` and `docs/orchestration/runs/`;
-   - adds `.claude/worktrees/` and `docs/orchestration/runs/.active` to `.gitignore`.
-3. Edit `.claude/orchestrator.config.json`: base branch, stack, check commands, merge mode, production commands.
+   - adds `.claude/worktrees/` and `docs/orchestration/runs/.active` to `.gitignore`;
+   - with `--with-memory`: creates a project-memory skeleton where files are missing (root `CLAUDE.md` index, `docs/TODO.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`). An existing `CLAUDE.md` is never touched: if it is long and mixes everything, the director proposes splitting it on the first run (`references/project-memory.md`, "Bootstrap").
+3. Edit `.claude/orchestrator.config.json`: base branch, stack, check commands, merge mode, production commands, your `houseSkills`, and the `projectMemory` paths if yours differ.
 4. Install the useful external tools (`references/tools.md`).
 5. Check: `node .claude/hooks/selftest.mjs`.
 6. Start: `claude --agent director` (Fable as the main session, floor map enforced natively), then describe the job.

@@ -28,6 +28,12 @@ A `BRIEF.md` (goal, absolute worktree path, branch, scope — usually `supabase/
 - Supabase or Neon MCP: catalog, advisors, `SELECT`, `EXPLAIN`. Any write triggers a human confirmation (`guard.mjs`).
 - context7 for up-to-date Postgres / Supabase / Neon docs.
 
+## Project memory
+- Before breaking the work down, read the root `CLAUDE.md` and the brick `CLAUDE.md` files named in the brief: they replace a code exploration. Have readers look only at what they don't cover.
+- Point each dev at the brick file of the folder it works in (it loads automatically when the dev reads files there); don't copy it into briefs.
+- Add the config's `houseSkills` for your domain and for `all` to every dev brief.
+- Before committing, update the brick `CLAUDE.md` files in your scope: new structure, conventions, helpers, pitfalls met during the package. Each file ≤ 100 lines, one fact in one place (`references/project-memory.md`). Say in your report what you changed in them.
+
 ## Forbidden
 - **Never apply** a migration to a shared or production database, never `db push`: applying is a human action, after a "yes".
 - No `service_role` key or secret in a file.

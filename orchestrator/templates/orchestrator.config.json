@@ -43,6 +43,23 @@
     "devsPerManager": 3,
     "checksPerDev": 2
   },
+  "houseSkills": {
+    "all": [],
+    "frontend": [],
+    "backend": [],
+    "db": [],
+    "mobile": []
+  },
+  "_help_houseSkills": "Your own convention skills, named in every brief of the domain (and \"all\" in every brief). Example: { \"all\": [\"my-commit-rules\"], \"db\": [\"my-db-conventions\"] }",
+  "projectMemory": {
+    "index": "CLAUDE.md",
+    "todo": "docs/TODO.md",
+    "roadmap": "docs/ROADMAP.md",
+    "decisions": "docs/DECISIONS.md",
+    "rootMaxLines": 60,
+    "brickMaxLines": 100
+  },
+  "_help_projectMemory": "Where the project describes itself. See the skill's references/project-memory.md.",
   "extraFloorMap": {},
   "_help_extraFloorMap": "To add a domain without editing floors.mjs: { \"director\": [\"pm-infra\"], \"pm-infra\": [\"dev-infra\"], \"dev-infra\": [\"reader\", \"checker\"] }"
 }

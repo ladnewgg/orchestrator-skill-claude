@@ -33,6 +33,12 @@ A `BRIEF.md` (goal, absolute worktree path, branch, scope, invariant, contracts,
 - MCP: context7; Stripe read-only; Sentry read-only if connected; database read-only (no write SQL).
 - Heavy checks through `heavy.mjs`, inside the worktree.
 
+## Project memory
+- Before breaking the work down, read the root `CLAUDE.md` and the brick `CLAUDE.md` files named in the brief: they replace a code exploration. Have readers look only at what they don't cover.
+- Point each dev at the brick file of the folder it works in (it loads automatically when the dev reads files there); don't copy it into briefs.
+- Add the config's `houseSkills` for your domain and for `all` to every dev brief.
+- Before committing, update the brick `CLAUDE.md` files in your scope: new structure, conventions, helpers, pitfalls met during the package. Each file ≤ 100 lines, one fact in one place (`references/project-memory.md`). Say in your report what you changed in them.
+
 ## Forbidden
 - Touching the database schema (that's `pm-db`): report the need to `director`.
 - Any Stripe live action, real email send or production write.

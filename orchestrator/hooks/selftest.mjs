@@ -61,6 +61,12 @@ expect('inspector writes tests/e2e', run('scope.mjs', ['tests/e2e/', 'e2e/'], wr
 expect('inspector writes src', run('scope.mjs', ['tests/e2e/', 'e2e/'], write(path.join(root, 'src', 'app.tsx'))), 'deny');
 expect('director writes PLAN', run('scope.mjs', ['docs/orchestration/'], write(path.join(root, 'docs', 'orchestration', 'runs', 'r', 'PLAN.md'))), 'ok');
 expect('director writes code', run('scope.mjs', ['docs/orchestration/'], write(path.join(root, 'lib', 'x.ts'))), 'deny');
+const directorScope = ['docs/', 'CLAUDE.md', '.claude/orchestrator.config.json'];
+expect('director writes root CLAUDE.md', run('scope.mjs', directorScope, write(path.join(root, 'CLAUDE.md'))), 'ok');
+expect('director writes docs/TODO.md', run('scope.mjs', directorScope, write(path.join(root, 'docs', 'TODO.md'))), 'ok');
+expect('director writes config', run('scope.mjs', directorScope, write(path.join(root, '.claude', 'orchestrator.config.json'))), 'ok');
+expect('director writes app code', run('scope.mjs', directorScope, write(path.join(root, 'app.py'))), 'deny');
+expect('director writes CLAUDE.md.bak trick', run('scope.mjs', directorScope, write(path.join(root, 'src', 'CLAUDE.md.ts'))), 'deny');
 expect('../ escape attempt', run('scope.mjs', ['docs/orchestration/'], write(path.join(root, 'docs', 'orchestration', '..', '..', 'lib', 'x.ts'))), 'deny');
 
 // Global guard

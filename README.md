@@ -105,6 +105,24 @@ flowchart TD
     style review fill:#FFE0C2,stroke:#FF9E42
 ```
 
+## Project memory: nobody reads everything
+
+The orchestrator never rebuilds its picture of a project from the code. It reads a **project memory** split so that each agent only pays for the context it needs, and every run keeps it up to date.
+
+| File | Loaded | Read by |
+|---|---|---|
+| `CLAUDE.md` (root) — short index: stack, folder map, cross-cutting pitfalls, commands (≤ 60 lines) | always | everyone |
+| `<brick>/CLAUDE.md` — structure, conventions, helpers, pitfalls of one brick (≤ 100 lines) | only when an agent works in that folder | the PM and devs of that brick, the reviewers |
+| `docs/TODO.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md` | never automatically | the director only |
+| `~/.claude/CLAUDE.md` — your personal preferences | always, every project | everyone |
+
+- **At the start of a run**, the director reads the index and `docs/`, and asks for reconnaissance only for what the memory doesn't cover.
+- **Briefs point to brick files** instead of copying them.
+- **Each PM updates its brick files in the same commit as the code**; the review lead rejects a package whose brick files contradict the code.
+- **At the end of a run**, the director updates the index, the TODO, the roadmap and the decisions on a memory branch. A code pitfall seen twice is promoted into the right brick file.
+
+Your own cross-project conventions go into **house skills** (`houseSkills` in the config), named automatically in every brief of their domain. Details: [`references/project-memory.md`](orchestrator/references/project-memory.md).
+
 ## Installation
 
 Requirements: a recent Claude Code (nested sub-agents, `hooks`, `skills` and `model: fable` fields in agent files), Node.js 18+, a git repository.
@@ -116,7 +134,8 @@ mkdir -p ~/.claude/skills
 cp -r orchestrator-skill-claude/orchestrator ~/.claude/skills/orchestrator
 
 # 2. Install it into a project (from the project root)
-node ~/.claude/skills/orchestrator/scripts/install.mjs
+#    --with-memory adds a project-memory skeleton where missing (never touches an existing CLAUDE.md)
+node ~/.claude/skills/orchestrator/scripts/install.mjs --with-memory
 
 # 3. Check the hooks
 node .claude/hooks/selftest.mjs
@@ -140,13 +159,13 @@ orchestrator/
 │   ├── scope.mjs             limits writes by director and the review agents
 │   ├── guard.mjs             git bans, .env files, prod / SQL / Stripe confirmations
 │   ├── metrics.mjs           one line per finished sub-agent
-│   └── selftest.mjs          pre-flight (64 checks)
+│   └── selftest.mjs          pre-flight (69 checks)
 ├── scripts/
 │   ├── install.mjs           installs into a project
 │   ├── worktree.mjs          one git worktree per package (cross-platform)
 │   └── heavy.mjs             machine lock: one heavy command at a time
-├── references/               brief/report protocol, stack, tools, PLAN template, installation
-└── templates/                project config, settings.json fragment, active lessons
+├── references/               brief/report protocol, project memory, stack, tools, PLAN template, installation
+└── templates/                project config, settings.json fragment, active lessons, project-memory skeleton
 ```
 
 ## Guardrails

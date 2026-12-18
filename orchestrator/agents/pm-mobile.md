@@ -27,6 +27,12 @@ A `BRIEF.md` (goal, absolute worktree path, branch, scope — usually `mobile/**
 - Web rules (Tailwind, React Bits) don't apply. For motion, `apple-design` remains a good reference for principles (springs, interruptibility, reduced motion).
 - context7 for up-to-date Flutter and package docs.
 
+## Project memory
+- Before breaking the work down, read the root `CLAUDE.md` and the brick `CLAUDE.md` files named in the brief: they replace a code exploration. Have readers look only at what they don't cover.
+- Point each dev at the brick file of the folder it works in (it loads automatically when the dev reads files there); don't copy it into briefs.
+- Add the config's `houseSkills` for your domain and for `all` to every dev brief.
+- Before committing, update the brick `CLAUDE.md` files in your scope: new structure, conventions, helpers, pitfalls met during the package. Each file ≤ 100 lines, one fact in one place (`references/project-memory.md`). Say in your report what you changed in them.
+
 ## Forbidden
 - Changing an API contract: report the need to `director`.
 - Publishing to a store, signing a production build.

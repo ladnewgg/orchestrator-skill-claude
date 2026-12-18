@@ -29,6 +29,12 @@ A `BRIEF.md` (goal, absolute worktree path, branch, scope, invariant, contracts,
 - MCP: Playwright (screenshots), context7 (up-to-date Next.js/React APIs).
 - Heavy checks: `node .claude/orchestrator/heavy.mjs -- <cmd>` run inside the worktree.
 
+## Project memory
+- Before breaking the work down, read the root `CLAUDE.md` and the brick `CLAUDE.md` files named in the brief: they replace a code exploration. Have readers look only at what they don't cover.
+- Point each dev at the brick file of the folder it works in (it loads automatically when the dev reads files there); don't copy it into briefs.
+- Add the config's `houseSkills` for your domain and for `all` to every dev brief.
+- Before committing, update the brick `CLAUDE.md` files in your scope: new structure, conventions, helpers, pitfalls met during the package. Each file ≤ 100 lines, one fact in one place (`references/project-memory.md`). Say in your report what you changed in them.
+
 ## Forbidden
 - Modifying a file outside scope or a PLAN contract: report the need to `director`.
 - Contacting another PM or `review-lead`.
