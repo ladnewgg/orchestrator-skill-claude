@@ -66,7 +66,7 @@ Arrows show briefs going down. Reports travel back up the same path, one floor a
 ## A run, step by step
 
 ```mermaid
-flowchart LR
+flowchart TD
     gate{"Large job?"}
     solo(["Work solo"])
     open["Open the run and read the lessons"]
