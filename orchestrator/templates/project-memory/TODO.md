@@ -1,6 +1,6 @@
 # TODO
 
-> Open work, most important first. Read by director only. Done items are removed (history lives in git and DECISIONS.md).
+> Open work, most important first. Read by the top agent only (director or lead). Done items are removed (history lives in git and DECISIONS.md).
 
 ## Now
 - [ ] <item — brick — why>

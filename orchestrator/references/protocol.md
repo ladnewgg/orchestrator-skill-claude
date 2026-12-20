@@ -6,18 +6,19 @@ One rule: **you go down with a brief, you come up with a report, always one floo
 
 ```
 docs/orchestration/runs/<YYYY-MM-DD>-<task>/
-├── PLAN.md            ← director (only it writes this)
-├── DECISIONS.md       ← director: decisions + reasons, one line each
+├── PLAN.md            ← top agent: director (full) or lead (lead/light), only it writes this
+├── DECISIONS.md       ← top agent: decisions (and each architect call: question — ruling) + reasons, one line each
 ├── metrics.jsonl      ← SubagentStop hook
 ├── <package>/
-│   ├── BRIEF.md       ← director → PM
-│   ├── REPORT.md      ← PM → director (copy of its final report)
-│   └── work/          ← PM's notes and its devs' reports (director does NOT read)
+│   ├── BRIEF.md       ← top agent → PM
+│   ├── REPORT.md      ← PM → top agent (copy of its final report)
+│   └── work/          ← PM's notes and its devs' reports (the top agent does NOT read)
+├── architect-<n>.md   ← architect → lead (ruling n, lead and light modes)
 └── review/
-    └── <package>-<n>.md   ← review-lead → director (verdict for round n)
+    └── <package>-<n>.md   ← review-lead → top agent (verdict for round n)
 ```
 
-`director` only reads `PLAN.md`, `DECISIONS.md`, `BRIEF.md` files, `REPORT.md` files and `review/*.md`. Never `work/`.
+The top agent (`director` in full mode, `lead` otherwise) only reads `PLAN.md`, `DECISIONS.md`, `BRIEF.md` files, `REPORT.md` files, `architect-*.md` and `review/*.md`. Never `work/`.
 
 ## Going down: the brief
 
@@ -51,8 +52,9 @@ Possible statuses: `DONE`, `PARTIAL`, `BLOCKED` (for review: `CONFIRMED`, `REJEC
 |---|---|---|
 | Haiku → Sonnet | 15 lines | findings as `path:line — fact`, no paraphrasing of code |
 | Sonnet → PM | 30 lines | template below |
-| PM → director | 40 lines | template below |
-| review-lead → director | 40 lines | review template |
+| PM → top agent | 40 lines | template below |
+| review-lead → top agent | 40 lines | review template |
+| architect → lead | 40 lines | ruling template (`agents/architect.md`) |
 
 ```markdown
 STATUS: DONE | PARTIAL | BLOCKED
@@ -75,7 +77,7 @@ Scans: CodeRabbit <n blocking>, Aikido <n critical/high>, e2e <x/y>
 ## Escalation
 
 - On every floor: **at most 2 fix rounds** on the same piece of work. After that, the agent reports `BLOCKED` with both attempts summarized; the floor above decides.
-- An agent that needs another domain (e.g. the front end needs an API field) **does not contact its neighbour**: it reports the need up; `director` updates the contracts in `PLAN.md` and re-briefs.
+- An agent that needs another domain (e.g. the front end needs an API field) **does not contact its neighbour**: it reports the need up; the top agent updates the contracts in `PLAN.md` and re-briefs.
 - A hook refusal (`floors`, `scope`, `guard`) is reported as is, with the refused command. Nobody looks for a workaround.
 
 ## Lessons ledger
@@ -88,4 +90,4 @@ Scans: CodeRabbit <n blocking>, Aikido <n critical/high>, e2e <x/y>
 
 Never any secret, email address, name or personal data. A rule seen two or more times is promoted:
 - a **code pitfall** → the Pitfalls section of the brick's `CLAUDE.md` (or the root index if it crosses bricks), so every agent working there gets it automatically;
-- a lesson about the **orchestration process** (briefs, budgets, dispatch, tools) → `LESSONS-ACTIVE.md` (≤ 30 lines, most useful first), which `director` re-reads when opening each run and quotes in the briefs.
+- a lesson about the **orchestration process** (briefs, budgets, dispatch, tools) → `LESSONS-ACTIVE.md` (≤ 30 lines, most useful first), which the top agent re-reads when opening each run and quotes in the briefs.

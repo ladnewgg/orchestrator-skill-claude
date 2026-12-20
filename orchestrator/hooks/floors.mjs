@@ -7,12 +7,14 @@ import { readInput, projectDir, readConfig, deny, allow } from './lib.mjs';
 const MAP = {
   // floor 0 → floor 1
   director: ['pm-frontend', 'pm-backend', 'pm-db', 'pm-mobile', 'review-lead'],
+  lead: ['pm-frontend', 'pm-backend', 'pm-db', 'pm-mobile', 'review-lead', 'architect'],
   // floor 1 → floor 2
   'pm-frontend': ['dev-ui'],
   'pm-backend': ['dev-api'],
   'pm-db': ['dev-sql'],
   'pm-mobile': ['dev-mobile'],
   'review-lead': ['e2e-inspector', 'auditor'],
+  architect: [], // advisor: spawns nobody
   // floor 2 → floor 3
   'dev-ui': ['reader', 'checker'],
   'dev-api': ['reader', 'checker'],

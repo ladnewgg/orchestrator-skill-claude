@@ -109,4 +109,5 @@ Next steps:
   1. edit .claude/orchestrator.config.json (base branch, stack, commands, merge mode);
   2. install the useful tools (see the skill's references/tools.md);
   3. check: node .claude/hooks/selftest.mjs;
-  4. start: claude --agent director`);
+  4. start: claude --agent lead   (lead / light modes, Opus + Fable on demand)
+     or     claude --agent director   (full mode, Fable directs)`);

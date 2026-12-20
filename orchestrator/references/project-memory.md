@@ -25,8 +25,8 @@ Claude Code loads these files differently, and that sets where each piece of kno
 ├── <brick>/CLAUDE.md        one per brick (templates/, static/, app/api/, db/, mobile/…), ≤ 100 lines:
 │                            structure, conventions, helpers, pitfalls of THIS brick
 └── docs/
-    ├── TODO.md              open work, short, prioritized (director only)
-    ├── ROADMAP.md           steps and milestones (director only)
+    ├── TODO.md              open work, short, prioritized (top agent only)
+    ├── ROADMAP.md           steps and milestones (top agent only)
     └── DECISIONS.md         structural decisions: date — decision — reason — rejected alternative
 ```
 
@@ -45,7 +45,7 @@ Templates: `templates/project-memory/`.
 
 | Agent | Reads |
 |---|---|
-| `director` | root index, `docs/TODO.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md` |
+| `director` / `lead` (top agent) | root index, `docs/TODO.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md` |
 | `pm-*` | root index + the brick CLAUDE.md files of its scope (named in the brief) |
 | `dev-*` | root index + brick files loaded automatically for the folders it touches |
 | `review-lead`, `auditor` | root index + brick files of the package, to check the code against the stated conventions |
@@ -53,14 +53,14 @@ Templates: `templates/project-memory/`.
 
 ## Upkeep, every run
 
-- **Open**: `director` reads the index and `docs/`; it asks PMs for reconnaissance **only for what the memory doesn't cover**.
+- **Open**: the top agent (`director` or `lead`) reads the index and `docs/`; it asks PMs for reconnaissance **only for what the memory doesn't cover**.
 - **Plan**: every package's scope includes the brick CLAUDE.md files of the folders it changes.
 - **Deliver**: each PM updates its brick files in the same commit as the code (new routes, components, helpers, pitfalls met). `review-lead` rejects a package whose brick files contradict the code.
-- **Close**: `director` updates the root index, `docs/TODO.md` and `docs/DECISIONS.md` on a memory branch (see SKILL.md §4 step 9).
+- **Close**: the top agent updates the root index, `docs/TODO.md` and `docs/DECISIONS.md` on a memory branch (see SKILL.md §4 step 9).
 
 ## Bootstrap (project without a memory)
 
 If the project has no root CLAUDE.md, or one over ~150 lines mixing everything:
-1. `director` proposes a memory package to the user before any feature work.
-2. Each PM drafts the brick files for its domain from the code (≤ 100 lines each); `director` writes the index and moves plans and decisions into `docs/`.
+1. The top agent proposes a memory package to the user before any feature work.
+2. Each PM drafts the brick files for its domain from the code (≤ 100 lines each); the top agent writes the index and moves plans and decisions into `docs/`.
 3. An oversized existing CLAUDE.md is **split, not rewritten**: every line moves to its place (index, brick, `docs/`, `~/.claude/CLAUDE.md` or a house-skill candidate), and the user approves anything that leaves the project.

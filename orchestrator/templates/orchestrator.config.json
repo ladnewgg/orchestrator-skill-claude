@@ -1,8 +1,14 @@
 {
-  "_help": "Orchestrator configuration for this project. Read by director, the PMs and the hooks.",
+  "_help": "Orchestrator configuration for this project. Read by the top agent (director or lead), the PMs and the hooks.",
+  "mode": "lead",
+  "_help_mode": "Default mode when the entry gate is a close call: light (one domain, one PM), lead (Opus lead, Fable architect on demand), full (Fable director).",
+  "architect": {
+    "maxCallsPerRun": 2
+  },
+  "_help_architect": "Lead and light modes: how many times per run the lead may consult the Fable architect.",
   "baseBranch": "main",
   "merge": "human",
-  "_help_merge": "human = director prepares the merge and stops; auto = director merges once everything is CONFIRMED and green on the merged result.",
+  "_help_merge": "human = the top agent prepares the merge and stops; auto = the top agent merges once everything is CONFIRMED and green on the merged result.",
   "domains": ["frontend", "backend", "db"],
   "_help_domains": "Active project managers. Add \"mobile\" for pm-mobile.",
   "stack": {
@@ -61,5 +67,5 @@
   },
   "_help_projectMemory": "Where the project describes itself. See the skill's references/project-memory.md.",
   "extraFloorMap": {},
-  "_help_extraFloorMap": "To add a domain without editing floors.mjs: { \"director\": [\"pm-infra\"], \"pm-infra\": [\"dev-infra\"], \"dev-infra\": [\"reader\", \"checker\"] }"
+  "_help_extraFloorMap": "To add a domain without editing floors.mjs: { \"director\": [\"pm-infra\"], \"lead\": [\"pm-infra\"], \"pm-infra\": [\"dev-infra\"], \"dev-infra\": [\"reader\", \"checker\"] }"
 }

@@ -42,6 +42,14 @@ expect('director → review-lead', run('floors.mjs', ['director'], agent('review
 expect('director → dev-ui (skip)', run('floors.mjs', ['director'], agent('dev-ui')), 'deny');
 expect('director → general-purpose', run('floors.mjs', ['director'], agent('general-purpose')), 'deny');
 expect('director → no type', run('floors.mjs', ['director'], { tool_name: 'Agent', tool_input: {} }), 'deny');
+expect('director → architect (lead mode only)', run('floors.mjs', ['director'], agent('architect')), 'deny');
+expect('lead → pm-backend', run('floors.mjs', ['lead'], agent('pm-backend')), 'ok');
+expect('lead → review-lead', run('floors.mjs', ['lead'], agent('review-lead')), 'ok');
+expect('lead → architect', run('floors.mjs', ['lead'], agent('architect')), 'ok');
+expect('lead → dev-api (skip)', run('floors.mjs', ['lead'], agent('dev-api')), 'deny');
+expect('lead → general-purpose', run('floors.mjs', ['lead'], agent('general-purpose')), 'deny');
+expect('architect → anything', run('floors.mjs', ['architect'], agent('reader')), 'deny');
+expect('pm-frontend → architect', run('floors.mjs', ['pm-frontend'], agent('architect')), 'deny');
 expect('pm-frontend → dev-ui', run('floors.mjs', ['pm-frontend'], agent('dev-ui')), 'ok');
 expect('pm-frontend → dev-api (other domain)', run('floors.mjs', ['pm-frontend'], agent('dev-api')), 'deny');
 expect('pm-frontend → pm-backend (sibling)', run('floors.mjs', ['pm-frontend'], agent('pm-backend')), 'deny');
@@ -66,6 +74,8 @@ expect('director writes root CLAUDE.md', run('scope.mjs', directorScope, write(p
 expect('director writes docs/TODO.md', run('scope.mjs', directorScope, write(path.join(root, 'docs', 'TODO.md'))), 'ok');
 expect('director writes config', run('scope.mjs', directorScope, write(path.join(root, '.claude', 'orchestrator.config.json'))), 'ok');
 expect('director writes app code', run('scope.mjs', directorScope, write(path.join(root, 'app.py'))), 'deny');
+expect('architect writes its ruling', run('scope.mjs', ['docs/orchestration/runs/'], write(path.join(root, 'docs', 'orchestration', 'runs', 'r', 'architect-1.md'))), 'ok');
+expect('architect writes code', run('scope.mjs', ['docs/orchestration/runs/'], write(path.join(root, 'app', 'page.tsx'))), 'deny');
 expect('director writes CLAUDE.md.bak trick', run('scope.mjs', directorScope, write(path.join(root, 'src', 'CLAUDE.md.ts'))), 'deny');
 expect('../ escape attempt', run('scope.mjs', ['docs/orchestration/'], write(path.join(root, 'docs', 'orchestration', '..', '..', 'lib', 'x.ts'))), 'deny');
 
