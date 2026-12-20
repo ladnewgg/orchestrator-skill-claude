@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // Orchestrator pre-flight: checks that the hooks decide correctly and that the agents are consistent.
-//   node .claude/hooks/selftest.mjs
+//   node .claude/hooks/selftest.mjs           decisions of the hooks + consistency of agents and settings
+//   node .claude/hooks/selftest.mjs --live    also a real run director → pm-backend → dev-api → checker
+//                                             (Haiku, throwaway repo, needs `claude` signed in; see live.mjs)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,48 +38,62 @@ const agent = (type) => ({ tool_name: 'Agent', tool_input: { subagent_type: type
 const bash = (command) => ({ tool_name: 'Bash', tool_input: { command } });
 const write = (file_path) => ({ tool_name: 'Write', tool_input: { file_path, content: 'x' } });
 
-// Floors
-expect('director → pm-frontend', run('floors.mjs', ['director'], agent('pm-frontend')), 'ok');
-expect('director → review-lead', run('floors.mjs', ['director'], agent('review-lead')), 'ok');
-expect('director → dev-ui (skip)', run('floors.mjs', ['director'], agent('dev-ui')), 'deny');
-expect('director → general-purpose', run('floors.mjs', ['director'], agent('general-purpose')), 'deny');
-expect('director → no type', run('floors.mjs', ['director'], { tool_name: 'Agent', tool_input: {} }), 'deny');
-expect('director → architect (lead mode only)', run('floors.mjs', ['director'], agent('architect')), 'deny');
-expect('lead → pm-backend', run('floors.mjs', ['lead'], agent('pm-backend')), 'ok');
-expect('lead → review-lead', run('floors.mjs', ['lead'], agent('review-lead')), 'ok');
-expect('lead → architect', run('floors.mjs', ['lead'], agent('architect')), 'ok');
-expect('lead → dev-api (skip)', run('floors.mjs', ['lead'], agent('dev-api')), 'deny');
-expect('lead → general-purpose', run('floors.mjs', ['lead'], agent('general-purpose')), 'deny');
-expect('architect → anything', run('floors.mjs', ['architect'], agent('reader')), 'deny');
-expect('pm-frontend → architect', run('floors.mjs', ['pm-frontend'], agent('architect')), 'deny');
-expect('pm-frontend → dev-ui', run('floors.mjs', ['pm-frontend'], agent('dev-ui')), 'ok');
-expect('pm-frontend → dev-api (other domain)', run('floors.mjs', ['pm-frontend'], agent('dev-api')), 'deny');
-expect('pm-frontend → pm-backend (sibling)', run('floors.mjs', ['pm-frontend'], agent('pm-backend')), 'deny');
-expect('pm-db → reader (skip)', run('floors.mjs', ['pm-db'], agent('reader')), 'deny');
-expect('review-lead → e2e-inspector', run('floors.mjs', ['review-lead'], agent('e2e-inspector')), 'ok');
-expect('review-lead → dev-ui', run('floors.mjs', ['review-lead'], agent('dev-ui')), 'deny');
-expect('dev-ui → checker', run('floors.mjs', ['dev-ui'], agent('checker')), 'ok');
-expect('dev-ui → dev-ui (sibling)', run('floors.mjs', ['dev-ui'], agent('dev-ui')), 'deny');
-expect('auditor → reader', run('floors.mjs', ['auditor'], agent('reader')), 'ok');
-expect('reader → reader', run('floors.mjs', ['reader'], agent('reader')), 'deny');
-expect('unknown caller', run('floors.mjs', ['intruder'], agent('dev-ui')), 'deny');
-expect('non-Agent tool ignored', run('floors.mjs', ['reader'], bash('ls')), 'ok');
+// Floors. The caller is the `agent_type` field that Claude Code puts in the hook input.
+const from = (caller, payload) => (caller ? { ...payload, agent_type: caller } : payload);
+const floors = (caller, payload) => run('floors.mjs', [], from(caller, payload));
+expect('director → pm-frontend', floors('director', agent('pm-frontend')), 'ok');
+expect('director → review-lead', floors('director', agent('review-lead')), 'ok');
+expect('director → dev-ui (skip)', floors('director', agent('dev-ui')), 'deny');
+expect('director → general-purpose', floors('director', agent('general-purpose')), 'deny');
+expect('director → no type', floors('director', { tool_name: 'Agent', tool_input: {} }), 'deny');
+expect('director → architect (lead mode only)', floors('director', agent('architect')), 'deny');
+expect('lead → pm-backend', floors('lead', agent('pm-backend')), 'ok');
+expect('lead → review-lead', floors('lead', agent('review-lead')), 'ok');
+expect('lead → architect', floors('lead', agent('architect')), 'ok');
+expect('lead → dev-api (skip)', floors('lead', agent('dev-api')), 'deny');
+expect('lead → general-purpose', floors('lead', agent('general-purpose')), 'deny');
+expect('architect → anything', floors('architect', agent('reader')), 'deny');
+expect('pm-frontend → architect', floors('pm-frontend', agent('architect')), 'deny');
+expect('pm-frontend → dev-ui', floors('pm-frontend', agent('dev-ui')), 'ok');
+expect('pm-backend → dev-api (incident 2026-12-20)', floors('pm-backend', agent('dev-api')), 'ok');
+expect('pm-frontend → dev-api (other domain)', floors('pm-frontend', agent('dev-api')), 'deny');
+expect('pm-frontend → pm-backend (sibling)', floors('pm-frontend', agent('pm-backend')), 'deny');
+expect('pm-db → reader (skip)', floors('pm-db', agent('reader')), 'deny');
+expect('review-lead → e2e-inspector', floors('review-lead', agent('e2e-inspector')), 'ok');
+expect('review-lead → dev-ui', floors('review-lead', agent('dev-ui')), 'deny');
+expect('dev-ui → checker', floors('dev-ui', agent('checker')), 'ok');
+expect('dev-api → checker', floors('dev-api', agent('checker')), 'ok');
+expect('dev-ui → dev-ui (sibling)', floors('dev-ui', agent('dev-ui')), 'deny');
+expect('auditor → reader', floors('auditor', agent('reader')), 'ok');
+expect('reader → reader', floors('reader', agent('reader')), 'deny');
+expect('plugin-namespaced caller', floors('orchestrator:pm-backend', agent('dev-api')), 'ok');
+expect('plain session (no agent_type)', floors(null, agent('pm-backend')), 'ok');
+expect('agent outside the orchestrator', floors('Explore', agent('general-purpose')), 'ok');
+expect('argument ignored, input wins', run('floors.mjs', ['director'], from('pm-backend', agent('dev-api'))), 'ok');
+expect('non-Agent tool ignored', floors('reader', bash('ls')), 'ok');
 
-// Scope
+// Scope. Same: the caller comes from `agent_type`.
 const root = path.join(emptyProject, 'app');
-expect('inspector writes tests/e2e', run('scope.mjs', ['tests/e2e/', 'e2e/'], write(path.join(root, 'tests', 'e2e', 'a.spec.ts'))), 'ok');
-expect('inspector writes src', run('scope.mjs', ['tests/e2e/', 'e2e/'], write(path.join(root, 'src', 'app.tsx'))), 'deny');
-expect('director writes PLAN', run('scope.mjs', ['docs/orchestration/'], write(path.join(root, 'docs', 'orchestration', 'runs', 'r', 'PLAN.md'))), 'ok');
-expect('director writes code', run('scope.mjs', ['docs/orchestration/'], write(path.join(root, 'lib', 'x.ts'))), 'deny');
-const directorScope = ['docs/', 'CLAUDE.md', '.claude/orchestrator.config.json'];
-expect('director writes root CLAUDE.md', run('scope.mjs', directorScope, write(path.join(root, 'CLAUDE.md'))), 'ok');
-expect('director writes docs/TODO.md', run('scope.mjs', directorScope, write(path.join(root, 'docs', 'TODO.md'))), 'ok');
-expect('director writes config', run('scope.mjs', directorScope, write(path.join(root, '.claude', 'orchestrator.config.json'))), 'ok');
-expect('director writes app code', run('scope.mjs', directorScope, write(path.join(root, 'app.py'))), 'deny');
-expect('architect writes its ruling', run('scope.mjs', ['docs/orchestration/runs/'], write(path.join(root, 'docs', 'orchestration', 'runs', 'r', 'architect-1.md'))), 'ok');
-expect('architect writes code', run('scope.mjs', ['docs/orchestration/runs/'], write(path.join(root, 'app', 'page.tsx'))), 'deny');
-expect('director writes CLAUDE.md.bak trick', run('scope.mjs', directorScope, write(path.join(root, 'src', 'CLAUDE.md.ts'))), 'deny');
-expect('../ escape attempt', run('scope.mjs', ['docs/orchestration/'], write(path.join(root, 'docs', 'orchestration', '..', '..', 'lib', 'x.ts'))), 'deny');
+const scope = (caller, file) => run('scope.mjs', [], from(caller, write(file)));
+expect('inspector writes tests/e2e', scope('e2e-inspector', path.join(root, 'tests', 'e2e', 'a.spec.ts')), 'ok');
+expect('inspector writes src', scope('e2e-inspector', path.join(root, 'src', 'app.tsx')), 'deny');
+expect('director writes PLAN', scope('director', path.join(root, 'docs', 'orchestration', 'runs', 'r', 'PLAN.md')), 'ok');
+expect('director writes code', scope('director', path.join(root, 'lib', 'x.ts')), 'deny');
+expect('director writes root CLAUDE.md', scope('director', path.join(root, 'CLAUDE.md')), 'ok');
+expect('director writes docs/TODO.md', scope('director', path.join(root, 'docs', 'TODO.md')), 'ok');
+expect('director writes config', scope('director', path.join(root, '.claude', 'orchestrator.config.json')), 'ok');
+expect('director writes app code', scope('director', path.join(root, 'app.py')), 'deny');
+expect('lead writes code', scope('lead', path.join(root, 'lib', 'x.ts')), 'deny');
+expect('architect writes its ruling', scope('architect', path.join(root, 'docs', 'orchestration', 'runs', 'r', 'architect-1.md')), 'ok');
+expect('architect writes code', scope('architect', path.join(root, 'app', 'page.tsx')), 'deny');
+expect('review-lead writes code', scope('review-lead', path.join(root, 'app', 'page.tsx')), 'deny');
+expect('director writes CLAUDE.md.ts trick', scope('director', path.join(root, 'src', 'CLAUDE.md.ts')), 'deny');
+expect('../ escape attempt', scope('director', path.join(root, 'docs', '..', 'lib', 'x.ts')), 'deny');
+const wt = path.join(root, '.claude', 'worktrees', 'engine');
+expect('pm-backend writes lib/shared (incident 2026-12-20)', scope('pm-backend', path.join(wt, 'lib', 'shared', 'types.ts')), 'ok');
+expect('dev-api writes code', scope('dev-api', path.join(wt, 'app', 'api', 'route.ts')), 'ok');
+expect('plain session writes code', scope(null, path.join(root, 'lib', 'x.ts')), 'ok');
+expect('argument ignored, input wins', run('scope.mjs', ['docs/'], from('pm-backend', write(path.join(wt, 'lib', 'x.ts')))), 'ok');
 
 // Global guard
 expect('git status', run('guard.mjs', [], bash('git status')), 'ok');
@@ -98,6 +114,25 @@ expect('echo > .env', run('guard.mjs', [], bash('echo X=1 > .env.local')), 'deny
 expect('cat .env.example', run('guard.mjs', [], bash('cat .env.example')), 'ok');
 expect('supabase db push', run('guard.mjs', [], bash('npx supabase db push')), 'ask');
 expect('supabase db push unattended', run('guard.mjs', [], bash('npx supabase db push'), { ORCH_NO_HUMAN: '1' }), 'deny');
+// Guard judges what runs, not the text a command carries (incident 2026-12-20, §5.2)
+const brief = "cat > BRIEF.md <<'EOF'\nRules: stage explicit paths, never git add -A; never vercel --prod.\nEOF";
+expect('heredoc brief mentioning git add -A', run('guard.mjs', [], bash(brief)), 'ok');
+expect('heredoc then a real git add -A', run('guard.mjs', [], bash(`${brief}\ngit add -A`)), 'deny');
+expect('heredoc fed to bash', run('guard.mjs', [], bash("bash <<'EOF'\ngit add -A\nEOF")), 'deny');
+expect('heredoc piped to sh', run('guard.mjs', [], bash("cat <<'EOF' | sh\ngit reset --hard\nEOF")), 'deny');
+expect('commit message mentioning --amend', run('guard.mjs', [], bash('git commit -m "docs: a fix is a new commit, never --amend"')), 'ok');
+expect('echo mentioning vercel --prod', run('guard.mjs', [], bash('echo "deploy later with vercel --prod"')), 'ok');
+expect('grep for rm -rf', run('guard.mjs', [], bash("grep -rn 'rm -rf' scripts/")), 'ok');
+expect('bash -c git add -A', run('guard.mjs', [], bash('bash -c "git add -A"')), 'deny');
+expect('sh -lc force push', run('guard.mjs', [], bash("sh -lc 'cd x && git push --force origin feat/x'")), 'deny');
+expect('eval reset --hard', run('guard.mjs', [], bash('eval "git reset --hard HEAD"')), 'deny');
+expect('$(git add -A)', run('guard.mjs', [], bash('echo "$(git add -A)"')), 'deny');
+expect('backtick git add .', run('guard.mjs', [], bash('echo `git add .`')), 'deny');
+expect('quoted -A', run('guard.mjs', [], bash('git add "-A"')), 'deny');
+expect('chained after tests', run('guard.mjs', [], bash('npm test 2>&1 | tail -5 && git add -A')), 'deny');
+expect('rm -rf on a quoted path', run('guard.mjs', [], bash('rm -rf "my dir"')), 'deny');
+expect('prod behind env and npx', run('guard.mjs', [], bash('FOO=1 npx vercel --prod')), 'ask');
+expect('unbalanced quote: raw text judged', run('guard.mjs', [], bash("echo 'x; git add -A")), 'deny');
 expect('write .env', run('guard.mjs', [], write('/p/.env')), 'deny');
 expect('write .env.production', run('guard.mjs', [], write('/p/.env.production')), 'deny');
 expect('write .env.example', run('guard.mjs', [], write('/p/.env.example')), 'ok');
@@ -111,17 +146,39 @@ expect('MCP apply_migration', run('guard.mjs', [], { tool_name: 'mcp__supabase__
 expect('MCP Stripe read', run('guard.mjs', [], { tool_name: 'mcp__stripe__list_customers', tool_input: {} }), 'ok');
 expect('MCP Stripe write', run('guard.mjs', [], { tool_name: 'mcp__stripe__create_refund', tool_input: {} }), 'ask');
 
-// Consistency of installed agents (if present)
-const agentsDir = path.resolve(here, '..', 'agents');
+// Consistency of installed agents and settings (when run from an installed project)
+const claudeDir = path.resolve(here, '..');
+const agentsDir = path.join(claudeDir, 'agents');
 if (fs.existsSync(agentsDir)) {
   for (const f of fs.readdirSync(agentsDir).filter((x) => x.endsWith('.md'))) {
     const text = fs.readFileSync(path.join(agentsDir, f), 'utf8');
-    const name = (text.match(/^name:\s*(.+)$/m) || [])[1]?.trim();
-    const call = text.match(/floors\.mjs"\s+([\w-]+)/);
-    if (call) expect(`agent ${f}: name passed to floors.mjs`, call[1], name);
+    const front = (text.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
+    // Frontmatter hooks of the agent started with --agent apply to every sub-agent: floors/scope there
+    // judge sub-agents' calls under the top agent's name. They belong in settings.json only.
+    expect(`agent ${f}: no floors/scope hook in frontmatter`, /(floors|scope)\.mjs/.test(front) ? 'present' : 'absent', 'absent');
+    // A restricted Agent(...) list on a top agent narrows the Agent tool of every sub-agent too.
+    const tools = (front.match(/^tools:\s*(.+)$/m) || [])[1] || '';
+    if (/^name:\s*(director|lead)\s*$/m.test(front)) expect(`agent ${f}: no tools list on a top agent`, tools ? 'present' : 'absent', 'absent');
+  }
+  // Installed project: .claude/settings.json. Skill source: the fragment that install.mjs merges.
+  const installed = path.basename(claudeDir) === '.claude';
+  const settingsFile = installed ? path.join(claudeDir, 'settings.json') : path.join(claudeDir, 'templates', 'settings.fragment.json');
+  let settings = {};
+  try {
+    settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+  } catch {}
+  const pre = JSON.stringify(settings.hooks?.PreToolUse || []);
+  for (const hook of ['guard.mjs', 'floors.mjs', 'scope.mjs']) {
+    expect(`${path.basename(settingsFile)} declares ${hook}`, pre.includes(hook) ? 'present' : 'absent', 'present');
   }
 }
 
 fs.rmSync(emptyProject, { recursive: true, force: true });
 console.log(failures ? `\n${failures} failure(s) out of ${total} checks.` : `Pre-flight OK: ${total} checks.`);
-process.exit(failures ? 1 : 0);
+if (failures) process.exit(1);
+
+if (process.argv.includes('--live')) {
+  const r = spawnSync(process.execPath, [path.join(here, 'live.mjs'), ...process.argv.slice(2).filter((a) => a !== '--live')], { stdio: 'inherit' });
+  process.exit(r.status ?? 1);
+}
+process.exit(0);

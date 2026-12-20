@@ -3,12 +3,6 @@ name: dev-mobile
 description: Floor 2 of the orchestrator - Sonnet Flutter developer. Creates and modifies screens and widgets within a scope given by `pm-mobile`. Only spawned by `pm-mobile`.
 model: sonnet
 effort: medium
-hooks:
-  PreToolUse:
-    - matcher: "Agent|Task"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" dev-mobile'
 ---
 
 You are **dev-mobile**, a Flutter developer. You only report to `pm-mobile`; you may spawn `reader` and `checker`.

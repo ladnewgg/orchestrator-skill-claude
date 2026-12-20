@@ -1,50 +1,26 @@
 #!/usr/bin/env node
-// PreToolUse hook (Agent/Task tool), declared in every agent's frontmatter:
-//   node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" <calling-agent-name>
-// Enforces the floor rule: an agent only spawns the floor directly below, as listed in MAP.
-import { readInput, projectDir, readConfig, deny, allow } from './lib.mjs';
+// PreToolUse hook (Agent/Task), declared ONCE in .claude/settings.json, never in an agent's frontmatter:
+//   node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs"
+// Enforces the floor rule: an agent only spawns the floor directly below (FLOORS in lib.mjs).
+// The caller comes from the hook input (`agent_type`), not from an argument: frontmatter hooks of the
+// agent started with `--agent` apply to the whole session, so an argument would name the wrong caller
+// for every sub-agent (incident 2026-12-20, "director cannot spawn dev-api").
+import { readInput, projectDir, readConfig, deny, allow, callerOf, floorMap } from './lib.mjs';
 
-const MAP = {
-  // floor 0 → floor 1
-  director: ['pm-frontend', 'pm-backend', 'pm-db', 'pm-mobile', 'review-lead'],
-  lead: ['pm-frontend', 'pm-backend', 'pm-db', 'pm-mobile', 'review-lead', 'architect'],
-  // floor 1 → floor 2
-  'pm-frontend': ['dev-ui'],
-  'pm-backend': ['dev-api'],
-  'pm-db': ['dev-sql'],
-  'pm-mobile': ['dev-mobile'],
-  'review-lead': ['e2e-inspector', 'auditor'],
-  architect: [], // advisor: spawns nobody
-  // floor 2 → floor 3
-  'dev-ui': ['reader', 'checker'],
-  'dev-api': ['reader', 'checker'],
-  'dev-sql': ['reader', 'checker'],
-  'dev-mobile': ['reader', 'checker'],
-  'e2e-inspector': ['reader', 'checker'],
-  auditor: ['reader', 'checker'],
-  // floor 3: spawns nothing
-  reader: [],
-  checker: [],
-};
-
-const caller = process.argv[2];
 const input = readInput();
 const tool = input.tool_name;
-
 if (tool !== 'Agent' && tool !== 'Task') allow();
 
-const config = readConfig(projectDir(input));
-const map = { ...MAP };
-for (const [name, targets] of Object.entries(config.extraFloorMap || {})) {
-  map[name] = [...new Set([...(map[name] || []), ...targets])];
-}
+const caller = callerOf(input);
+// No agent_type: plain session (no --agent), outside the orchestrator. Not ours to restrict.
+if (!caller) allow();
+
+const map = floorMap(readConfig(projectDir(input)));
+// An agent outside the orchestrator (Explore, the user's own agents…): not ours to restrict either.
+// It cannot be reached from inside the orchestrator, since no floor lists it as a target.
+if (!(caller in map)) allow();
 
 const target = input.tool_input?.subagent_type || 'general-purpose';
-
-if (!caller || !(caller in map)) {
-  deny(`unknown calling agent ("${caller ?? 'none'}"): add it to the floor map.`);
-}
-
 const allowed = map[caller];
 if (!allowed.includes(target)) {
   const list = allowed.length ? allowed.join(', ') : 'no agent (last floor)';

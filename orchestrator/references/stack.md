@@ -7,6 +7,7 @@ A project's actual stack is in `.claude/orchestrator.config.json` (`stack` field
 - Data: read in server components or route handlers; mutations through server actions or route handlers, **validated on the server** (zod schema or equivalent).
 - Tailwind: design-system tokens (colors, radii, spacing) in the Tailwind config or CSS variables. No repeated magic values.
 - Animations: **React Bits** for ready-made animated components (installed with the CLI given on reactbits.dev), `apple-design` for motion rules (springs, interruptibility, `prefers-reduced-motion` mandatory).
+- `next dev`: only one server per `distDir` (lock file `<distDir>/lock`, seen on Next 16.5). Playwright tests next to a running `npm run dev`, or two worktrees sharing a build folder, need a separate `distDir`.
 - Inspiration (Awwwards, reference sites): only at `pm-frontend` level to set the direction; devs get instructions, not links.
 
 ## Design skills: one job each

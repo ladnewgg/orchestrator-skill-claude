@@ -3,12 +3,6 @@ name: pm-frontend
 description: Floor 1 of the orchestrator - project manager and senior front-end developer (Next.js, Tailwind, React Bits, animations). Receives a brief from the top agent, runs `dev-ui` agents, returns a short report. Only spawned by the top agent (`director` or `lead`).
 model: opus
 effort: high
-hooks:
-  PreToolUse:
-    - matcher: "Agent|Task"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" pm-frontend'
 ---
 
 You are **pm-frontend**, project manager and senior developer for the front-end domain. You only report to the top agent (`director` in full mode, `lead` in lead and light modes); you only spawn `dev-ui` agents.

@@ -4,6 +4,7 @@
 // Unattended run: ORCH_NO_HUMAN=1 in the environment of the process that starts claude → "ask" becomes "deny".
 import path from 'node:path';
 import { readInput, projectDir, readConfig, deny, ask, allow, toSlash } from './lib.mjs';
+import { commands } from './shell.mjs';
 
 const input = readInput();
 const tool = input.tool_name || '';
@@ -29,19 +30,25 @@ const BASH_BANS = [
   [/(>|\btee\b[^;&|]*)\s*["']?[^\s"';&|]*\.env(\.(?!example\b|sample\b)[\w.-]+)?["']?(\s|$)/, 'writing an environment file is forbidden.'],
 ];
 
+// Patterns are tested on each simple command that actually runs (shell.mjs), never on text that a
+// command only carries (heredoc bodies, commit messages, briefs). See incident 2026-12-20, §5.2.
 function checkBash(cmd) {
-  const c = String(cmd || '');
-  for (const [pattern, reason] of BASH_BANS) if (pattern.test(c)) deny(reason);
+  const runs = commands(cmd);
+  for (const c of runs) for (const [pattern, reason] of BASH_BANS) if (pattern.test(c)) deny(reason);
 
-  for (const prod of config.prodCommands || []) {
-    if (prod && c.includes(prod)) confirm(`production command detected ("${prod}")`);
+  for (const c of runs) {
+    for (const prod of config.prodCommands || []) {
+      if (prod && c.includes(prod)) confirm(`production command detected ("${prod}")`);
+    }
   }
 
   const base = String(config.baseBranch || 'main').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const toBase =
-    new RegExp(`\\bgit\\s+push\\b[^;&|]*\\s(origin\\s+)?(HEAD:)?(${base}|main|master)(\\s|$)`).test(c) ||
-    /\bgh\s+pr\s+merge\b/.test(c) ||
-    new RegExp(`\\bgit\\s+merge\\b[^;&|]*\\b(origin/)?(${base}|main|master)\\b`).test(c);
+  const toBase = runs.some(
+    (c) =>
+      new RegExp(`\\bgit\\s+push\\b[^;&|]*\\s(origin\\s+)?(HEAD:)?(${base}|main|master)(\\s|$)`).test(c) ||
+      /\bgh\s+pr\s+merge\b/.test(c) ||
+      new RegExp(`\\bgit\\s+merge\\b[^;&|]*\\b(origin/)?(${base}|main|master)\\b`).test(c),
+  );
   if (toBase) {
     if (noHuman) deny('merging or pushing to the base branch is forbidden in an unattended run.');
     if (config.merge !== 'auto') confirm('merge or push to the base branch (config merge = "human")');

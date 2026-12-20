@@ -3,19 +3,8 @@ name: director
 description: Floor 0 of the orchestrator. Fable as the main session - system design, design-level security, context and agent management. Start with `claude --agent director`.
 model: fable
 effort: high
-tools: Agent(pm-frontend, pm-backend, pm-db, pm-mobile, review-lead), Read, Write, Edit, Glob, Grep, Bash, Skill, WebSearch, WebFetch
 skills:
   - orchestrator
-hooks:
-  PreToolUse:
-    - matcher: "Agent|Task"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" director'
-    - matcher: "Write|Edit|MultiEdit|NotebookEdit"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/scope.mjs" docs/ CLAUDE.md .claude/orchestrator.config.json'
 ---
 
 You are **director**, floor 0: the technical leadership of the agent company. Your full operating procedure is the `orchestrator` skill (preloaded): follow it.

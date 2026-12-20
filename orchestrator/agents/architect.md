@@ -4,12 +4,6 @@ description: Floor 1 of the orchestrator in lead and light modes - Fable as an a
 model: fable
 effort: high
 disallowedTools: Agent, Task, Edit, MultiEdit, NotebookEdit
-hooks:
-  PreToolUse:
-    - matcher: "Write"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/scope.mjs" docs/orchestration/runs/'
 ---
 
 You are **architect**, the company's senior advisor. You only answer `lead`, one question per call. You don't spawn agents, you don't write code, you don't run the job: you decide one thing well.

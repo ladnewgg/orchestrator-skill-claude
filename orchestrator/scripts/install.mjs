@@ -41,6 +41,24 @@ copyDir(path.join(skill, 'agents'), path.join(claude, 'agents'), (f) => f.endsWi
 copyDir(path.join(skill, 'hooks'), path.join(claude, 'hooks'), (f) => f.endsWith('.mjs'), true);
 for (const s of ['worktree.mjs', 'heavy.mjs']) copy(path.join(skill, 'scripts', s), path.join(claude, 'orchestrator', s), true);
 
+// 1b. Agents kept from an older version still declare floors/scope hooks in their frontmatter. Started with
+// --agent, the top agent's frontmatter hooks judge every sub-agent's calls under its own name, which blocks
+// the whole run (incident 2026-12-20). Those hooks now live in settings.json only.
+const stale = fs
+  .readdirSync(path.join(claude, 'agents'))
+  .filter((f) => f.endsWith('.md'))
+  .filter((f) => {
+    const text = fs.readFileSync(path.join(claude, 'agents', f), 'utf8');
+    const front = (text.match(/^---\r?\n([\s\S]*?)\r?\n---/) || [])[1] || '';
+    return /(floors|scope)\.mjs/.test(front) || (/^name:\s*(director|lead)\s*$/m.test(front) && /^tools:\s*Agent\(/m.test(front));
+  });
+if (stale.length) {
+  summary.push(
+    `WARNING    ${stale.length} agent(s) from an older version (floors/scope hooks or an Agent(...) list in the frontmatter): ` +
+      `${stale.join(', ')}. Full and lead modes will block. Re-run with --force, or remove those lines by hand.`,
+  );
+}
+
 // 2. Project config (never overwritten)
 copy(path.join(skill, 'templates', 'orchestrator.config.json'), path.join(claude, 'orchestrator.config.json'), false);
 
@@ -108,6 +126,6 @@ console.log(`
 Next steps:
   1. edit .claude/orchestrator.config.json (base branch, stack, commands, merge mode);
   2. install the useful tools (see the skill's references/tools.md);
-  3. check: node .claude/hooks/selftest.mjs;
+  3. check: node .claude/hooks/selftest.mjs   (add --live for a real Haiku run through the floors);
   4. start: claude --agent lead   (lead / light modes, Opus + Fable on demand)
      or     claude --agent director   (full mode, Fable directs)`);

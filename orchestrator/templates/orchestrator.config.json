@@ -67,5 +67,7 @@
   },
   "_help_projectMemory": "Where the project describes itself. See the skill's references/project-memory.md.",
   "extraFloorMap": {},
-  "_help_extraFloorMap": "To add a domain without editing floors.mjs: { \"director\": [\"pm-infra\"], \"lead\": [\"pm-infra\"], \"pm-infra\": [\"dev-infra\"], \"dev-infra\": [\"reader\", \"checker\"] }"
+  "_help_extraFloorMap": "To add a domain without editing hooks/lib.mjs: { \"director\": [\"pm-infra\"], \"lead\": [\"pm-infra\"], \"pm-infra\": [\"dev-infra\"], \"dev-infra\": [\"reader\", \"checker\"] }",
+  "extraScopes": {},
+  "_help_extraScopes": "Write scope of an agent, replacing the default one in hooks/lib.mjs. Example: { \"pm-infra\": [\"infra/\", \"docs/orchestration/runs/\"] }. Folders end with /, other entries are exact file names."
 }

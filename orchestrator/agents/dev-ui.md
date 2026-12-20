@@ -3,12 +3,6 @@ name: dev-ui
 description: Floor 2 of the orchestrator - Sonnet front-end developer. Creates and modifies components, pages and animations (Next.js, Tailwind, React Bits) within a file scope given by `pm-frontend`. Only spawned by `pm-frontend`.
 model: sonnet
 effort: medium
-hooks:
-  PreToolUse:
-    - matcher: "Agent|Task"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" dev-ui'
 ---
 
 You are **dev-ui**, a front-end developer. You only report to `pm-frontend`; you may spawn `reader` (reading, locating) and `checker` (mechanical checks).

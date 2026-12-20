@@ -3,12 +3,6 @@ name: dev-api
 description: Floor 2 of the orchestrator - Sonnet back-end developer. Implements route handlers, server actions, validation, Stripe and Resend integrations within a scope given by `pm-backend`. Only spawned by `pm-backend`.
 model: sonnet
 effort: medium
-hooks:
-  PreToolUse:
-    - matcher: "Agent|Task"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" dev-api'
 ---
 
 You are **dev-api**, a back-end developer. You only report to `pm-backend`; you may spawn `reader` and `checker`.

@@ -152,7 +152,7 @@ cp -r orchestrator-skill-claude/orchestrator ~/.claude/skills/orchestrator
 #    --with-memory adds a project-memory skeleton where missing (never touches an existing CLAUDE.md)
 node ~/.claude/skills/orchestrator/scripts/install.mjs --with-memory
 
-# 3. Check the hooks
+# 3. Check the hooks (add --live once per Claude Code update: a real Haiku run through the floors)
 node .claude/hooks/selftest.mjs
 
 # 4. Start the company
@@ -171,11 +171,14 @@ orchestrator/
 ├── SKILL.md                  the top agent's operating procedure (mode gate, floors, run cycle, delivery)
 ├── agents/                   16 agents: lead, director, architect, 4 PMs + review-lead, 6 Sonnet, 2 Haiku
 ├── hooks/
+│   ├── lib.mjs               shared helpers + FLOORS and SCOPES tables
 │   ├── floors.mjs            enforces the "who can spawn whom" map
 │   ├── scope.mjs             limits writes by the top agents, the architect and the review agents
 │   ├── guard.mjs             git bans, .env files, prod / SQL / Stripe confirmations
+│   ├── shell.mjs             splits a Bash command into the commands it actually runs
 │   ├── metrics.mjs           one line per finished sub-agent
-│   └── selftest.mjs          pre-flight (80 checks)
+│   ├── selftest.mjs          pre-flight (116 checks)
+│   └── live.mjs              selftest --live: real run director → PM → dev → checker
 ├── scripts/
 │   ├── install.mjs           installs into a project
 │   ├── worktree.mjs          one git worktree per package (cross-platform)
@@ -186,7 +189,7 @@ orchestrator/
 
 ## Guardrails
 
-- Hooks rather than plain instructions: the floor map, write scopes and git bans are checked on every tool call.
+- Hooks rather than plain instructions: the floor map, write scopes and git bans are checked on every tool call. All of them are declared once in `.claude/settings.json` and identify the calling agent from the `agent_type` field of the hook input, never from the agents' frontmatter (with `claude --agent X`, X's frontmatter hooks would apply to every sub-agent too).
 - Never `git add -A`, force pushes, `reset --hard`, `rebase` or `--amend`.
 - No production action (applied migration, Stripe live, prod deploy) without a human "yes" for that specific action. In an unattended run (`ORCH_NO_HUMAN=1`), these actions are denied.
 - At most 2 fix rounds per package; on the 3rd rejection the package stops and goes back to the human.

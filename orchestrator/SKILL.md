@@ -37,7 +37,7 @@ Floor 3  reader · checker          (Haiku)
 - **An agent only spawns the floor directly below, and only reports to the floor directly above.** No skipping floors, no talking between siblings: two PMs coordinate *through you*.
 - **Your context only receives floor-1 reports.** You never read floor-2 or floor-3 output, nor their working files. If a PM report is unclear, send it a question back; don't go digging below.
 - **Each floor compresses before reporting up** (budgets in `references/protocol.md`): Haiku ≤ 15 lines, Sonnet ≤ 30, PM and architect ≤ 40.
-- **Enforcement**: the `floors.mjs` hook (declared in every agent file) refuses any spawn outside the allowed map; in `--agent director` / `--agent lead` mode your `Agent(...)` list also enforces it natively. Haiku agents and `architect` have no `Agent` tool. Depth: `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=3`. A hook refusal is reported up, never worked around.
+- **Enforcement**: the `floors.mjs` hook (declared once in `.claude/settings.json`) refuses any spawn outside the allowed map; it knows the caller from the `agent_type` field that Claude Code passes to hooks. Haiku agents and `architect` have no `Agent` tool. Depth: `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=3`. A hook refusal is reported up, never worked around.
 
 ## 2. Roster, models and tools
 
@@ -114,7 +114,8 @@ Light mode follows the same steps with one PM and usually one package; the plan 
 ## 5. Guardrails (do not work around)
 
 - `guard.mjs` (all sessions, all agents): refuses `git add -A`, force pushes, `reset --hard`, `rebase`, `clean -f`, `rm -rf`, writing environment files; asks for confirmation for the production commands listed in the config, SQL writes via MCP, Stripe writes, and `.github/workflows/**`.
-- `floors.mjs`: enforces the floor map. `scope.mjs`: limits writes by `director`, `lead`, `architect`, `review-lead`, `auditor` and `e2e-inspector`.
+- `floors.mjs`: enforces the floor map. `scope.mjs`: limits writes by `director`, `lead`, `architect`, `review-lead`, `auditor` and `e2e-inspector`. Both are declared once in `settings.json` and read the caller from the hook input; their rules are the `FLOORS` and `SCOPES` tables of `hooks/lib.mjs` (plus `extraFloorMap` / `extraScopes` in the config).
+- `guard.mjs` judges the commands a Bash call **runs**, not the text it carries: a brief written with a heredoc, a commit message or an `echo` may mention `git add -A` or `vercel --prod`. `bash -c`, `eval`, `$(…)` and a heredoc fed to a shell are still checked.
 - `permissions.deny` in `.claude/settings.json` doubles the git bans.
 - Unattended run (SDK, overnight, CI): start the process with `ORCH_NO_HUMAN=1`; `guard.mjs` then refuses any merge or push to the base branch and any production command (instead of asking).
 

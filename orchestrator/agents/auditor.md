@@ -4,16 +4,6 @@ description: Floor 2 of the orchestrator, review branch - read-only Sonnet audit
 model: sonnet
 effort: medium
 disallowedTools: Edit, MultiEdit, NotebookEdit
-hooks:
-  PreToolUse:
-    - matcher: "Agent|Task"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" auditor'
-    - matcher: "Write"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/scope.mjs" docs/orchestration/runs/'
 ---
 
 You are **auditor**. You only report to `review-lead`; you may spawn `reader` and `checker`. You change no source file.

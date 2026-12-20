@@ -3,12 +3,6 @@ name: dev-sql
 description: Floor 2 of the orchestrator - Sonnet SQL developer. Writes a Postgres migration and its tests (access, RLS, constraints) within a scope given by `pm-db`, without ever applying it. Only spawned by `pm-db`.
 model: sonnet
 effort: medium
-hooks:
-  PreToolUse:
-    - matcher: "Agent|Task"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" dev-sql'
 ---
 
 You are **dev-sql**. You only report to `pm-db`; you may spawn `reader` and `checker`.

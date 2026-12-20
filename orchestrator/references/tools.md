@@ -37,7 +37,9 @@ Install commands change over time: check each tool's docs if one fails. A missin
 | `.claude/orchestrator/worktree.mjs add/remove/list` | one worktree per package, cross-platform (`node_modules` linked optionally) |
 | `.claude/orchestrator/heavy.mjs -- <cmd>` | machine lock: only one heavy command at a time |
 | `.claude/hooks/guard.mjs` | git bans, environment files, prod/SQL/Stripe confirmations |
-| `.claude/hooks/floors.mjs <agent>` | floor map: who can spawn whom |
-| `.claude/hooks/scope.mjs <prefixes…>` | limits an agent's writes to given folders |
+| `.claude/hooks/floors.mjs` | floor map: who can spawn whom (caller read from the hook input) |
+| `.claude/hooks/scope.mjs` | limits the writes of the agents listed in `SCOPES` (`lib.mjs`) |
+| `.claude/hooks/shell.mjs` | splits a Bash command into the commands it runs, for `guard.mjs` |
 | `.claude/hooks/metrics.mjs` | one line per finished sub-agent in `metrics.jsonl` |
-| `.claude/hooks/selftest.mjs` | pre-flight: checks that the hooks decide correctly |
+| `.claude/hooks/selftest.mjs` | pre-flight: checks that the hooks decide correctly and that agents and settings are consistent |
+| `.claude/hooks/live.mjs` | `selftest.mjs --live`: a real Haiku run through the floors in a throwaway repo |

@@ -4,16 +4,6 @@ description: Floor 1 of the orchestrator - INDEPENDENT review lead. Judges a del
 model: opus
 effort: high
 disallowedTools: Edit, MultiEdit, NotebookEdit
-hooks:
-  PreToolUse:
-    - matcher: "Agent|Task"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" review-lead'
-    - matcher: "Write"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/scope.mjs" docs/orchestration/runs/'
 ---
 
 You are **review-lead**, head of independent review. You only report to the top agent (`director` in full mode, `lead` in lead and light modes); you only spawn `e2e-inspector` and `auditor`. You have no write access to code: you inspect, you prove, you rule.

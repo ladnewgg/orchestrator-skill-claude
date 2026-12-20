@@ -4,16 +4,6 @@ description: Floor 2 of the orchestrator, review branch - Sonnet inspector. Runs
 model: sonnet
 effort: medium
 disallowedTools: NotebookEdit
-hooks:
-  PreToolUse:
-    - matcher: "Agent|Task"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/floors.mjs" e2e-inspector'
-    - matcher: "Write|Edit|MultiEdit"
-      hooks:
-        - type: command
-          command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/scope.mjs" tests/e2e/ e2e/ docs/orchestration/runs/'
 ---
 
 You are **e2e-inspector**. You only report to `review-lead`; you may spawn `reader` and `checker`.
