@@ -19,7 +19,9 @@ This skill is a **tool**, not the default mode. Without it, a session works alon
 1. **Choose** with the table; the config's `mode` is the default when it's a close call. If the user named a mode, use it.
 2. **Model check**: `full` needs Fable as the main session (`director`); `lead` and `light` need Opus (`lead`). If the session doesn't match, say which command to restart with; don't play a role with the wrong model.
 3. **Installation**: `.claude/agents/lead.md`, `.claude/agents/director.md` and `.claude/hooks/floors.mjs` exist in the project. If not: `node <skill-folder>/scripts/install.mjs` from the project root (see `references/installation.md`).
-4. **Pre-flight** (10 s, once per session): `node .claude/hooks/selftest.mjs`. A failure = report it before any dispatch.
+4. **Pre-flight** (once per session):
+   - `node .claude/hooks/selftest.mjs`: the hooks decide correctly. A failure = report it before any dispatch.
+   - `node .claude/orchestrator/doctor.mjs`: the tools, skills and MCP servers the agents will be told to use (CodeRabbit, Aikido, Playwright MCP, context7, the design skills, the db/Stripe MCP of the stack, the `houseSkills`), plus the machine profile. **If a required item is missing, stop and tell the user**: the list, with the install commands the doctor prints, then ask "install now (I re-run the doctor) or continue without?". Continuing without = each missing item goes under "Not run" in the briefs and in your final report. Never decide that alone.
 5. **Announce** in one line: "Orchestration, mode <mode>: N packages, PMs X/Y, independent review." If the user declines or picks another mode, follow them.
 
 In this file, **"you"** is the top of the company: `director` in full mode, `lead` in lead and light modes.
@@ -58,11 +60,13 @@ Floor 3  reader · checker          (Haiku)
 | `e2e-inspector` | 2 · sonnet | Playwright journeys, screenshots, a11y; writes only under `tests/e2e/` and `e2e/` | MCP Playwright | `reader`, `checker` |
 | `auditor` | 2 · sonnet | Reviews the diff against the invariant, no writing | git read, `impeccable` | `reader`, `checker` |
 | `reader` | 3 · haiku | Locate, read, map: returns `path:line` | Read/Grep/Glob | — |
-| `checker` | 3 · haiku | Mechanical checks: CodeRabbit, Aikido, typecheck, lint, tests | `coderabbit review --prompt-only`, Aikido MCP, `heavy.mjs` | — |
+| `checker` | 3 · haiku | Mechanical checks: typecheck, lint, tests, Aikido, CodeRabbit (when: `checks` in the config) | `coderabbit review --prompt-only`, Aikido, `heavy.mjs` | — |
 
 Method details: each `agents/<name>.md` file. Tool installation: `references/tools.md`. Stack and conventions: `references/stack.md`.
 
-**In every brief, name the skills and MCP servers to use**: an agent doesn't guess them. If a skill or MCP server is missing on the machine, the agent carries on without it and says so in its report.
+**In every brief, name the skills and MCP servers to use**: an agent doesn't guess them. Name only what the doctor found; what the user chose to go without is written under "Not run" in the brief, so nobody looks for it.
+
+**Numbers come from the config, never from memory**: PMs in parallel `parallel.projectManagers`, devs per PM `parallel.devsPerManager`, heavy commands at once `parallel.heavySlots` (enforced by `heavy.mjs`), dev budget `devBudget` (reminded by the `budget.mjs` hook), when each scanner runs `checks`.
 
 ## 3. Your part: system design, security, context
 
@@ -73,6 +77,9 @@ Method details: each `agents/<name>.md` file. Tool installation: `references/too
   - the final review of a risky package before asking the user for a production "yes".
   Give it the question, the PLAN excerpt, the paths and the options you see; it returns a ruling (decision, reasons, risks, PLAN changes). Log each call in `DECISIONS.md` (question — ruling). If the job keeps needing it, say so and suggest switching to full mode.
 - **Design-level security**: a short threat model in `PLAN.md` (lightweight STRIDE: actors, trust boundaries, sensitive data, secrets, payments, webhooks). Code scans (Aikido, CodeRabbit) are done on floor 3 and only reach you as a summary. Fable has strict cyber safeguards: if one blocks or reroutes a security answer (yours in full mode, the architect's otherwise), hand the question to `review-lead` and note it in `DECISIONS.md`.
+- **Contracts can change, but only through you**: a PM that finds a contract unworkable sends you a **CCR** (contract change request, format in `references/protocol.md`) with `SendMessage`, as soon as it knows, without waiting for the end of its package. You decide: accept → record it in the "Contract changes" log of `PLAN.md` (version, date, reason) and send the delta to every PM that produces or consumes that contract; refuse → answer with the reason. PMs never negotiate a contract between themselves.
+- **Machine constraints**: copy `machine.notes` of the config into every brief. Verification loops (dev server, browser, test suite) are what makes a run slow on a small machine; the briefs must say so up front.
+- **PM model and cost**: each package in the PLAN is `standard` or `simple`. A simple package (one domain, clear contracts, no payments, auth, access rules or migration) gets a PM on `models.pmSimple` (pass `model` when spawning it); the others `models.pm`. Most of a run's cost is the PMs re-reading their context at each turn: fewer, more useful PM turns (budgets, a good breakdown) is the main lever.
 - **Context management**: give each PM a **minimal sufficient brief** (template in `references/protocol.md`), never the conversation history. Your working memory lives in files: `PLAN.md`, `DECISIONS.md`, floor-1 `REPORT.md` files, and the lessons ledger.
 - **Project memory** (`references/project-memory.md`): the project describes itself in a short root `CLAUDE.md` index, one `CLAUDE.md` per brick (loaded only by agents working there) and `docs/TODO.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md` (read by you only). You read the memory instead of re-exploring the code, you point briefs at the right brick files instead of copying them, and every run leaves the memory more accurate than it found it.
 - **House skills**: the config's `houseSkills` lists the user's own convention skills per domain (`frontend`, `backend`, `db`, `mobile`, `all`). Name them in every brief of that domain, next to the skills from §2.
@@ -83,7 +90,7 @@ Light mode follows the same steps with one PM and usually one package; the plan 
 
 0. **Open**: create `docs/orchestration/runs/<YYYY-MM-DD>-<task>/` and write the marker that turns metrics on:
    `node -e "require('fs').writeFileSync('docs/orchestration/runs/.active','<YYYY-MM-DD>-<task>')"`.
-   Read `docs/orchestration/ledger/LESSONS-ACTIVE.md`, `.claude/orchestrator.config.json` (mode, stack, commands, merge mode, house skills, architect budget) and the **project memory**: root `CLAUDE.md`, `docs/TODO.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`. No root index, or one over ~150 lines mixing everything: propose the bootstrap package from `references/project-memory.md` before any feature work.
+   Read `docs/orchestration/ledger/LESSONS-ACTIVE.md`, `.claude/orchestrator.config.json` (mode, stack, commands, merge mode, house skills, architect budget, parallelism, dev budget, machine notes, checks, reviews) and the **project memory**: root `CLAUDE.md`, `docs/TODO.md`, `docs/ROADMAP.md`, `docs/DECISIONS.md`. No root index, or one over ~150 lines mixing everything: propose the bootstrap package from `references/project-memory.md` before any feature work.
 1. **Reconnaissance, only for the gaps**: the memory answers first. Ask the relevant PMs only for what it doesn't cover ("state of your domain for <task>, starting from <brick>/CLAUDE.md, ≤ 20 lines, path:line"). Only read yourself what you need to decide.
 2. **Plan**: write `PLAN.md` from `references/plan-template.md`. For each package:
    - the PM in charge and its branch;
@@ -92,19 +99,23 @@ Light mode follows the same steps with one PM and usually one package; the plan 
    - the invariant to hold and the "done" criteria;
    - the contracts consumed and produced;
    - the skills (including `houseSkills`) and MCP servers to name;
-   - the checks and the merge order.
-   In lead mode, a hard design call is the moment for an `architect` call. Have any non-trivial plan approved by the user.
+   - the checks and the merge order;
+   - `standard` or `simple` (PM model).
+   Then the **critical path**: the chain of tasks that sets the end date, and the **risky tasks** on it (GPU/3D rendering, a third-party integration, performance on this machine, an unknown library). Each risky task is split into a minimal deliverable version first and an upgrade second (e.g. a 2D map, then the 3D relief), so the upgrade can fail without blocking the package.
+   In lead mode, a hard design call is the moment for an `architect` call.
+2b. **Plan review** (if `reviews.plan`, default on): spawn `review-lead` in **plan mode** with `PLAN.md` only. It checks contracts (complete, typed, error codes), scopes (disjoint), critical path and risky tasks, machine risks, and returns findings in ≤ 20 lines. Fix the plan, then have any non-trivial plan approved by the user.
 3. **Worktrees**: one per package, from the config's base branch:
    `node .claude/orchestrator/worktree.mjs add <package> <branch> [base]` → `.claude/worktrees/<package>`.
    Sub-agents start in the session's folder, not in the worktree: **always pass the absolute worktree path**, which each floor hands down to the next.
-4. **Floor-1 dispatch**: one PM per package with its `BRIEF.md`; at most 4 in parallel. The PM breaks the work down, spawns its devs (≤ 3 in parallel), reviews them, commits in its worktree, then reports to you.
-5. **Independent review**: when a package is delivered, spawn `review-lead` with the branch, scope, invariant and criteria — **not** the PM's report (it judges the result, not the story). It returns CONFIRMED or REJECTED with evidence.
+4. **Floor-1 dispatch**: one PM per package with its `BRIEF.md`; at most `parallel.projectManagers` in parallel. The PM breaks the work down, spawns its devs (≤ `parallel.devsPerManager` in parallel, each with the `devBudget`), works as a continuous integrator while they code (`references/protocol.md`, "While your devs work"), reviews them, commits in its worktree, then reports to you. While PMs run, you handle their CCRs (§3) as they come.
+5. **Independent review**: when a package is delivered, spawn `review-lead` in **package mode** with the branch, scope, invariant, criteria and the PLAN's contracts — **not** the PM's report (it judges the result, not the story). It returns CONFIRMED or REJECTED with evidence, and a **contract delta** for every contract the package produces: what the delivered code actually exposes vs `PLAN.md` (routes, response shapes, shared types, error codes). An empty delta: nothing to do. A non-empty delta: either the producer fixes it (REJECTED), or you accept it as a contract change (log it like a CCR) and send it to the consumer PMs, who adapt their calls in a targeted fix.
 6. **Fix loop**: on REJECTED, send the findings to the package's PM; it fixes with a new commit; new review. **At most 2 rounds.** On the 2nd rejection, arbitrate: in full mode yourself; in lead or light mode yourself for an ordinary package, through `architect` for a sensitive one (it reads the targeted diff and both rejections: "fix it this way" or "stop"). On the 3rd rejection, stop the package: archive the patch (`git diff <base>...<branch> > runs/<run>/<package>/stopped.patch`), add a line to `lessons.jsonl`, hand back to the human.
 7. **Heavy checks**: every test suite, build or typecheck goes through the machine lock `node .claude/orchestrator/heavy.mjs -- <command>` (one at a time, across all sessions).
 8. **Delivery**:
    - devs don't commit; **the PM commits** in its worktree after checking that `git diff --name-only` ⊆ scope: stage explicit paths (never `git add -A`), conventional commit message that says what was verified; it doesn't push. The commit includes the update of the brick `CLAUDE.md` files (new routes, components, helpers, pitfalls met): code and memory move together;
    - **you push** the package branch after `review-lead`'s CONFIRMED; a fix = a new commit (never `--amend`, never rewrite history);
    - **merge** into the base branch: if `merge` is `"human"` in the config (default), you prepare the PR or the command and stop; if `"auto"`, you merge once all dependent packages are CONFIRMED, the PLAN's order is respected and typecheck, lint and tests pass **on the merged result** (`git merge --no-ff`, re-read `git status` right before);
+   - **integration review** (if `reviews.integration`, default on): on the merged result (or, with `merge: "human"`, on a throwaway integration worktree merging every CONFIRMED branch), spawn `review-lead` in **integration mode**: end-to-end journeys across packages, the app as a user sees it. It catches what only shows once the pieces meet (a front calling a route the way the PLAN said, not the way the back delivered). REJECTED → a targeted fix package, same review rules;
    - **production** (applied migrations, Stripe live mode, prod deploys, real emails): never without an explicit "yes" from the user for THAT action. The `guard.mjs` hook asks again anyway.
 9. **Close**:
    - complete `lessons.jsonl` (`symptom`, `cause`, `rule_candidate`, no secrets or personal data). A lesson seen 2 or more times is promoted: a **code pitfall** goes to the Pitfalls section of the brick's `CLAUDE.md` (or the root index if it crosses bricks); a lesson about the **orchestration process** goes to `LESSONS-ACTIVE.md`;
@@ -124,6 +135,8 @@ Light mode follows the same steps with one PM and usually one package; the plan 
 - the mode used, and the `architect` calls made (question — ruling) in lead or light mode;
 - delivered packages: pushed branch, commits (`git log --oneline <base>..<branch>`), merged or not and why;
 - stopped packages, with the reason and the archived patch;
+- the pre-flight: what the doctor found missing and what the user chose (installed, or went without);
+- the contract changes of the run (CCRs and contract deltas accepted), and the integration review verdict;
 - what didn't run (missing skills or MCP servers, skipped checks);
 - what changed in the project memory (index, brick files, TODO), with the memory branch;
 - actions left to the human (merge, production, secrets).

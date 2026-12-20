@@ -32,6 +32,7 @@ export const DEFAULT_CONFIG = {
   ],
   extraFloorMap: {},
   extraScopes: {},
+  devBudget: { minutes: 20, commands: 25, renderChecks: 3 },
 };
 
 export function readConfig(project) {

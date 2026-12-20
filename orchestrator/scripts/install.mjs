@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { diagnose, machineProfile } from './doctor.mjs';
 
 const skill = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const force = process.argv.includes('--force');
@@ -39,7 +40,7 @@ function copyDir(source, target, filter, overwrite) {
 // 1. Agents, hooks, scripts
 copyDir(path.join(skill, 'agents'), path.join(claude, 'agents'), (f) => f.endsWith('.md'), force);
 copyDir(path.join(skill, 'hooks'), path.join(claude, 'hooks'), (f) => f.endsWith('.mjs'), true);
-for (const s of ['worktree.mjs', 'heavy.mjs']) copy(path.join(skill, 'scripts', s), path.join(claude, 'orchestrator', s), true);
+for (const s of ['worktree.mjs', 'heavy.mjs', 'doctor.mjs']) copy(path.join(skill, 'scripts', s), path.join(claude, 'orchestrator', s), true);
 
 // 1b. Agents kept from an older version still declare floors/scope hooks in their frontmatter. Started with
 // --agent, the top agent's frontmatter hooks judge every sub-agent's calls under its own name, which blocks
@@ -59,8 +60,19 @@ if (stale.length) {
   );
 }
 
-// 2. Project config (never overwritten)
-copy(path.join(skill, 'templates', 'orchestrator.config.json'), path.join(claude, 'orchestrator.config.json'), false);
+// 2. Project config (never overwritten). A new config gets the machine profile: its constraints go into every
+// brief, and the parallelism is sized for the machine (see doctor.mjs).
+const configFile = path.join(claude, 'orchestrator.config.json');
+const freshConfig = !fs.existsSync(configFile);
+copy(path.join(skill, 'templates', 'orchestrator.config.json'), configFile, false);
+if (freshConfig) {
+  const config = JSON.parse(fs.readFileSync(configFile, 'utf8'));
+  const m = machineProfile(config.domains || []);
+  config.machine = { ...config.machine, notes: m.notes, profile: `${m.os}, ${m.cores} cores, ${m.ramGb} GB RAM` };
+  config.parallel = { ...config.parallel, heavySlots: m.suggested.heavySlots, devsPerManager: m.suggested.devsPerManager };
+  fs.writeFileSync(configFile, JSON.stringify(config, null, 2) + '\n');
+  summary.push(`sized      machine: ${m.cores} cores, ${m.ramGb} GB RAM → heavySlots ${m.suggested.heavySlots}, devsPerManager ${m.suggested.devsPerManager}`);
+}
 
 // 3. Ledger and runs folder
 const ledger = path.join(project, 'docs', 'orchestration', 'ledger');
@@ -121,11 +133,19 @@ if (missing.length) {
   summary.push(`updated    .gitignore (${missing.length} line(s))`);
 }
 
+// 6. Pre-check of the tools, skills and MCP servers the agents will be told to use
+const doctor = diagnose(project);
+summary.push(
+  doctor.missing.length
+    ? `MISSING    ${doctor.missing.join(', ')} — details and install commands: node .claude/orchestrator/doctor.mjs`
+    : 'doctor     every required tool, skill and MCP server is installed',
+);
+
 console.log(summary.join('\n'));
 console.log(`
 Next steps:
-  1. edit .claude/orchestrator.config.json (base branch, stack, commands, merge mode);
-  2. install the useful tools (see the skill's references/tools.md);
+  1. edit .claude/orchestrator.config.json (base branch, stack, commands, merge mode, machine notes);
+  2. install what is missing: node .claude/orchestrator/doctor.mjs   (the top agent runs it again at every start);
   3. check: node .claude/hooks/selftest.mjs   (add --live for a real Haiku run through the floors);
   4. start: claude --agent lead   (lead / light modes, Opus + Fable on demand)
      or     claude --agent director   (full mode, Fable directs)`);

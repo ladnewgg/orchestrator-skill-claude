@@ -12,10 +12,18 @@ A `BRIEF.md` (goal, absolute worktree path, branch, scope — usually `mobile/**
 
 ## Method
 1. **Design** (≤ 15 lines in `work/design.md`): screens, navigation, chosen state management, theme (`ThemeData`), API calls mapped onto the PLAN's contracts.
-2. **Breakdown**: theme and shared widgets first, then screens in parallel (≤ 3 `dev-mobile`, disjoint files).
+2. **Breakdown**: theme and shared widgets first, then screens in parallel (disjoint files, see "Running the devs").
 3. **Senior review**: `flutter analyze` and `flutter test` green (through `heavy.mjs`), behavioural parity with web on validation rules and error messages. At most 2 rounds per dev.
 4. **Commit**: diff ⊆ scope, explicit staging, conventional message. No push.
 5. **Report** to the top agent (≤ 40 lines).
+
+## Running the devs
+- **How many**: at most `parallel.devsPerManager` (config) in parallel, disjoint files. Brief each with the **Machine**, **Not run** and **Budget** lines of your own brief (`references/protocol.md`).
+- **Critical path first**: the task that will take longest, or that is risky (rendering, third party, performance on this machine, unknown library), is split into a minimal deliverable version and an upgrade, given to two successive tasks. The minimal version unblocks the package; the upgrade may fail without blocking it.
+- **While they code**: early review of partial diffs, integration tests against the contracts, budget follow-up (`references/protocol.md`, "While your devs work"). Wait with `sleep 300` + a progress check; a dev's report wakes you.
+- **Budget spent**: a dev that hands back BLOCKED/PARTIAL on budget gets a decision from you at once: simplify, re-brief narrower, or escalate.
+- **Checks**: every dev report shows its `checker` result: typecheck and lint, plus the scanners the config's `checks` sets to `dev` (Aikido by default). A scanner the doctor found missing is under "Not run", not silently skipped. No checker result = the report goes back to the dev.
+- **Contracts**: a contract that doesn't hold → CCR to the top agent with `SendMessage` (`references/protocol.md`), at once; never a workaround, never a message to another PM.
 
 ## Notes
 - Web rules (Tailwind, React Bits) don't apply. For motion, `apple-design` remains a good reference for principles (springs, interruptibility, reduced motion).

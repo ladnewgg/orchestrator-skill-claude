@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Orchestrator pre-flight: checks that the hooks decide correctly and that the agents are consistent.
 //   node .claude/hooks/selftest.mjs           decisions of the hooks + consistency of agents and settings
+//                                             (tools, skills and MCP servers: .claude/orchestrator/doctor.mjs)
 //   node .claude/hooks/selftest.mjs --live    also a real run director → pm-backend → dev-api → checker
 //                                             (Haiku, throwaway repo, needs `claude` signed in; see live.mjs)
 import fs from 'node:fs';
@@ -22,6 +23,7 @@ function run(hook, args, input, env = {}) {
   });
   if (r.status === 2) return 'deny';
   if (r.status === 0 && r.stdout.includes('"permissionDecision":"ask"')) return 'ask';
+  if (r.status === 0 && r.stdout.includes('"additionalContext"')) return 'remind';
   if (r.status === 0) return 'ok';
   return `error(${r.status}) ${r.stderr}`;
 }
@@ -146,6 +148,20 @@ expect('MCP apply_migration', run('guard.mjs', [], { tool_name: 'mcp__supabase__
 expect('MCP Stripe read', run('guard.mjs', [], { tool_name: 'mcp__stripe__list_customers', tool_input: {} }), 'ok');
 expect('MCP Stripe write', run('guard.mjs', [], { tool_name: 'mcp__stripe__create_refund', tool_input: {} }), 'ask');
 
+// Dev budget (PostToolUse): reminds a dev past its budget, never blocks; other agents are not counted.
+const budgetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'orch-budget-'));
+fs.mkdirSync(path.join(emptyProject, '.claude'), { recursive: true });
+fs.writeFileSync(path.join(emptyProject, '.claude', 'orchestrator.config.json'), JSON.stringify({ devBudget: { commands: 2, minutes: 0 } }));
+const budget = (caller, id) => run('budget.mjs', [], { ...bash('npm test'), agent_type: caller, agent_id: id }, { ORCH_BUDGET_DIR: budgetDir });
+expect('dev command 1 of 2', budget('dev-ui', 'a1'), 'ok');
+expect('dev command 2 of 2', budget('dev-ui', 'a1'), 'ok');
+expect('dev command 3: budget spent', budget('dev-ui', 'a1'), 'remind');
+expect('another dev has its own budget', budget('dev-api', 'a2'), 'ok');
+expect('a PM is not budgeted', budget('pm-frontend', 'a3') + budget('pm-frontend', 'a3') + budget('pm-frontend', 'a3'), 'okokok');
+expect('plain session is not budgeted', run('budget.mjs', [], bash('npm test'), { ORCH_BUDGET_DIR: budgetDir }), 'ok');
+fs.rmSync(budgetDir, { recursive: true, force: true });
+fs.rmSync(path.join(emptyProject, '.claude'), { recursive: true, force: true });
+
 // Consistency of installed agents and settings (when run from an installed project)
 const claudeDir = path.resolve(here, '..');
 const agentsDir = path.join(claudeDir, 'agents');
@@ -171,6 +187,22 @@ if (fs.existsSync(agentsDir)) {
   for (const hook of ['guard.mjs', 'floors.mjs', 'scope.mjs']) {
     expect(`${path.basename(settingsFile)} declares ${hook}`, pre.includes(hook) ? 'present' : 'absent', 'present');
   }
+  const post = JSON.stringify(settings.hooks?.PostToolUse || []);
+  expect(`${path.basename(settingsFile)} declares budget.mjs`, post.includes('budget.mjs') ? 'present' : 'absent', 'present');
+}
+
+// Doctor: runs and returns a machine profile (what it finds depends on the machine, so only its shape is checked).
+const doctorFile = fs.existsSync(path.join(claudeDir, 'orchestrator', 'doctor.mjs'))
+  ? path.join(claudeDir, 'orchestrator', 'doctor.mjs')
+  : path.join(claudeDir, 'scripts', 'doctor.mjs');
+if (fs.existsSync(doctorFile)) {
+  const d = spawnSync(process.execPath, [doctorFile, '--json'], { cwd: emptyProject, encoding: 'utf8' });
+  let shape = 'bad output';
+  try {
+    const j = JSON.parse(d.stdout);
+    shape = Array.isArray(j.items) && j.machine?.cores > 0 && Array.isArray(j.missing) ? 'ok' : 'bad shape';
+  } catch {}
+  expect('doctor --json', shape, 'ok');
 }
 
 fs.rmSync(emptyProject, { recursive: true, force: true });

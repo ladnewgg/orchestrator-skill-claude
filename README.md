@@ -9,7 +9,7 @@ A Claude Code skill that makes AI agents work like a **tiered company** to build
 
 Core rule: **each floor only spawns the floor directly below and only reports to the floor directly above.** The top agent's context only receives short reports from a handful of Opus agents, so it stays clean even on a large job.
 
-> Version 1, built to improve over runs (lessons ledger included).
+> Version 1.1, built to improve over runs (lessons ledger included). What changed after the first benchmark: see [below](#whats-new-in-11).
 
 ## Three modes
 
@@ -84,14 +84,15 @@ Only one of `lead` or `director` runs at a time, depending on the mode. Arrows s
 flowchart TD
     gate{"Feature or section rework, about 5+ files?"}
     solo(["Work solo"])
-    open["Pick the mode, open the run, read the memory"]
-    plan[/"PLAN.md: packages, scopes, contracts, threats"/]
+    open["Pick the mode, pre-flight (selftest + doctor), open the run, read the memory"]
+    plan[/"PLAN.md: packages, scopes, contracts, threats, critical path"/]
+    planReview["review-lead reviews the plan"]
     approved{"Plan approved by the user?"}
     wt["One worktree per package"]
-    pms["PMs break down the work and spawn devs"]
+    pms["PMs break down the work, spawn devs with a budget, integrate as they go"]
     devs["Sonnet devs code, Haiku checks"]
     commit["The PM commits"]
-    review["review-lead judges the package"]
+    review["review-lead judges the package + contract delta"]
     verdict{"Verdict?"}
     round{"Which rejection?"}
     fix["Fix with a new commit"]
@@ -99,10 +100,11 @@ flowchart TD
     stop(["Package stopped, lesson logged, back to the human"])
     push["Top agent pushes the branch"]
     merge{"Merge: human or auto?"}
+    integration["review-lead: end-to-end review of the merged result"]
     close(["Close the run: lessons, worktrees, report"])
 
     gate -->|"No"| solo
-    gate -->|"Yes"| open --> plan --> approved
+    gate -->|"Yes"| open --> plan --> planReview --> approved
     approved -->|"No"| plan
     approved -->|"Yes"| wt --> pms --> devs --> commit --> review --> verdict
     verdict -->|"REJECTED"| round
@@ -112,7 +114,7 @@ flowchart TD
     arbitrate -->|"fix it this way"| fix
     arbitrate -->|"stop"| stop
     fix --> review
-    verdict -->|"CONFIRMED"| push --> merge --> close
+    verdict -->|"CONFIRMED"| push --> merge --> integration --> close
 
     style stop fill:#FFCDC2,stroke:#FF7556
     style push fill:#CDF4D3,stroke:#66D575
@@ -152,17 +154,20 @@ cp -r orchestrator-skill-claude/orchestrator ~/.claude/skills/orchestrator
 #    --with-memory adds a project-memory skeleton where missing (never touches an existing CLAUDE.md)
 node ~/.claude/skills/orchestrator/scripts/install.mjs --with-memory
 
-# 3. Check the hooks (add --live once per Claude Code update: a real Haiku run through the floors)
+# 3. Check the tools, skills and MCP servers (prints the install command of what is missing)
+node .claude/orchestrator/doctor.mjs
+
+# 4. Check the hooks (add --live once per Claude Code update: a real Haiku run through the floors)
 node .claude/hooks/selftest.mjs
 
-# 4. Start the company
+# 5. Start the company
 claude --agent lead        # lead and light modes (most jobs)
 claude --agent director    # full mode (large job, Fable directs)
 ```
 
 `install.mjs` copies the agents to `.claude/agents/`, the hooks to `.claude/hooks/` and the scripts to `.claude/orchestrator/`. It creates `.claude/orchestrator.config.json` (stack, commands, merge mode) and `docs/orchestration/`, then merges the required settings into `.claude/settings.json`, after backing it up. Details: [`references/installation.md`](orchestrator/references/installation.md).
 
-Recommended external tools: CodeRabbit CLI, the Aikido plugin, the Playwright MCP, the context7 MCP, the Supabase or Neon MCP, the Stripe MCP, and the design skills `design-taste-frontend`, `ui-ux-pro-max`, `apple-design` and `impeccable`. See [`references/tools.md`](orchestrator/references/tools.md).
+External tools the agents use: CodeRabbit CLI, the Aikido plugin, the Playwright MCP, the context7 MCP, the Supabase or Neon MCP, the Stripe MCP, and the design skills `design-taste-frontend`, `ui-ux-pro-max`, `apple-design` and `impeccable`. `doctor.mjs` checks them at install and at every start; the top agent tells you what is missing and asks before going on without it. See [`references/tools.md`](orchestrator/references/tools.md).
 
 ## What's inside
 
@@ -177,12 +182,14 @@ orchestrator/
 │   ├── guard.mjs             git bans, .env files, prod / SQL / Stripe confirmations
 │   ├── shell.mjs             splits a Bash command into the commands it actually runs
 │   ├── metrics.mjs           one line per finished sub-agent
-│   ├── selftest.mjs          pre-flight (116 checks)
+│   ├── budget.mjs            dev budget: reminds a dev past its budget to hand back
+│   ├── selftest.mjs          pre-flight (124 checks)
 │   └── live.mjs              selftest --live: real run director → PM → dev → checker
 ├── scripts/
 │   ├── install.mjs           installs into a project
 │   ├── worktree.mjs          one git worktree per package (cross-platform)
-│   └── heavy.mjs             machine lock: one heavy command at a time
+│   ├── heavy.mjs             machine lock: N heavy commands at a time (parallel.heavySlots)
+│   └── doctor.mjs            pre-check: tools, skills, MCP servers, machine profile
 ├── references/               brief/report protocol, project memory, stack, tools, PLAN template, installation
 └── templates/                project config, settings.json fragment, active lessons, project-memory skeleton
 ```
@@ -199,11 +206,27 @@ orchestrator/
 
 Next.js + Tailwind + React Bits, Postgres (Supabase or Neon), Stripe, Resend, Flutter for mobile. Everything can be changed in `.claude/orchestrator.config.json`. To add a domain (e.g. `pm-infra`), use the `extraFloorMap` field, without touching the hooks.
 
-## Known limitations (v1)
+## What's new in 1.1
+
+Lessons from the first benchmark (Val Neige POC, full mode, a Raspberry Pi 4): the run worked with no human intervention, but cost about 8× a single Opus session and took 6× longer, mostly because one dev spent ~1 h 25 alone on a 3D map with no limit, and its PM supervised it turn after turn.
+
+- **Pre-flight doctor**: CodeRabbit, Aikido, Playwright, context7, the design skills, the stack's MCP servers and your house skills are checked at install and at every start; the top agent lists what is missing with the install commands and asks before going on without it.
+- **Dev budget** (`devBudget`: minutes, commands, render checks): past it, a dev hands back `BLOCKED`/`PARTIAL` with options and the PM decides. The `budget.mjs` hook reminds the dev.
+- **Critical path**: the plan names the tasks that set the end date; risky ones are split into a minimal deliverable version and an upgrade.
+- **Machine constraints** (`machine.notes`, sized at install) go into every brief; `heavy.mjs` accepts several slots on a bigger machine.
+- **Contracts that move safely**: a PM sends a contract change request to the top agent as soon as it knows; the review returns a contract delta for each package, sent to the consumer PMs.
+- **PMs as continuous integrators**: early review of partial diffs, integration tests against the contracts, budget follow-up, a defined way to wait for devs.
+- **Reviews at both ends**: `review-lead` also reviews the plan before dispatch and the merged result before close.
+- **Checks where they pay**: Aikido on every dev task, CodeRabbit once per package (`checks`); a missing scanner is reported, never silently skipped.
+- **Cost**: parallelism, budgets and the PM model per package (`models.pm` / `models.pmSimple`) come from the config instead of hard-coded numbers.
+
+## Known limitations
 
 - Report length isn't checked by a hook yet: it relies on the agents' instructions.
+- The number of devs per PM (`parallel.devsPerManager`) is an instruction, not enforced by a hook.
+- The doctor only reads local files: a claude.ai connector or a skill provided another way can show as missing (add it to `preflight.optional`).
 - Sub-agents start in the session's folder, not in the worktree: the absolute worktree path is passed down in every brief.
-- Not yet tested at scale on a real job: feedback from runs will feed `LESSONS-ACTIVE.md` and the next versions.
+- Tested on one benchmark so far (a POC built on a Raspberry Pi 4): feedback from runs will feed `LESSONS-ACTIVE.md` and the next versions.
 
 ## Credits
 

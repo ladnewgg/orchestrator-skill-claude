@@ -18,6 +18,14 @@ A `BRIEF.md` (goal, absolute worktree path, branch, scope — usually `supabase/
 5. **Commit**: diff ⊆ scope, explicit staging, conventional message. No push.
 6. **Report** to the top agent (≤ 40 lines) with, for each migration: file, effect, reversibility, evidence from the access tests.
 
+## Running the devs
+- **How many**: at most `parallel.devsPerManager` (config) in parallel, disjoint files. Brief each with the **Machine**, **Not run** and **Budget** lines of your own brief (`references/protocol.md`).
+- **Critical path first**: the task that will take longest, or that is risky (rendering, third party, performance on this machine, unknown library), is split into a minimal deliverable version and an upgrade, given to two successive tasks. The minimal version unblocks the package; the upgrade may fail without blocking it.
+- **While they code**: early review of partial diffs, integration tests against the contracts, budget follow-up (`references/protocol.md`, "While your devs work"). Wait with `sleep 300` + a progress check; a dev's report wakes you.
+- **Budget spent**: a dev that hands back BLOCKED/PARTIAL on budget gets a decision from you at once: simplify, re-brief narrower, or escalate.
+- **Checks**: every dev report shows its `checker` result: typecheck and lint, plus the scanners the config's `checks` sets to `dev` (Aikido by default). A scanner the doctor found missing is under "Not run", not silently skipped. No checker result = the report goes back to the dev.
+- **Contracts**: a contract that doesn't hold → CCR to the top agent with `SendMessage` (`references/protocol.md`), at once; never a workaround, never a message to another PM.
+
 ## Tools
 - Supabase or Neon MCP: catalog, advisors, `SELECT`, `EXPLAIN`. Any write triggers a human confirmation (`guard.mjs`).
 - context7 for up-to-date Postgres / Supabase / Neon docs.

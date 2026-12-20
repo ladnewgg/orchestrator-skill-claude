@@ -9,6 +9,7 @@ A project's actual stack is in `.claude/orchestrator.config.json` (`stack` field
 - Animations: **React Bits** for ready-made animated components (installed with the CLI given on reactbits.dev), `apple-design` for motion rules (springs, interruptibility, `prefers-reduced-motion` mandatory).
 - `next dev`: only one server per `distDir` (lock file `<distDir>/lock`, seen on Next 16.5). Playwright tests next to a running `npm run dev`, or two worktrees sharing a build folder, need a separate `distDir`.
 - Inspiration (Awwwards, reference sites): only at `pm-frontend` level to set the direction; devs get instructions, not links.
+- WebGL / 3D (MapLibre, three.js…): a headless browser without a GPU renders it in software, slowly, and may freeze the page. Build and verify the 2D or flat version first; treat the 3D layer as an upgrade task with a capped number of render checks (`devBudget.renderChecks`); detect software rendering at runtime and fall back to the flat version.
 
 ## Design skills: one job each
 | Skill | When | Who |
@@ -18,7 +19,10 @@ A project's actual stack is in `.claude/orchestrator.config.json` (`stack` field
 | `apple-design` | gestures, transitions, springs, materials, fine typography | dev-ui (animations) |
 | `impeccable` | critique, audit, polish of an existing interface | pm-frontend (review), review-lead, auditor |
 
-**One direction skill per package** (taste *or* impeccable in design mode), named in the brief, to avoid conflicting instructions.
+**One direction skill per package** (taste *or* impeccable in design mode), named in the brief, to avoid conflicting instructions. All four are checked by `doctor.mjs` at the entry gate.
+
+## Machine constraints
+`machine.notes` in the config (filled by `install.mjs` from `doctor.mjs`, editable) is copied into every brief. On a small machine (little RAM, few cores, no GPU, ARM): one heavy command at a time (`parallel.heavySlots`), never two dev servers or browsers at once, batched screenshots, 2D before 3D.
 
 ## Database — Postgres (Supabase or Neon)
 - `config.stack.db` = `"supabase"` or `"neon"`; don't mix them in one project.

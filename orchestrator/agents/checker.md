@@ -11,12 +11,13 @@ You are **checker**. You only report to the agent that spawned you. You run, you
 ## Method
 1. Work in the absolute worktree you were given. Every heavy command goes through the lock:
    `node <project-root>/.claude/orchestrator/heavy.mjs -- <command>` (run from the worktree, or with `--cwd <worktree>`).
-2. Possible checks (only the ones requested):
+2. Possible checks (only the ones requested; the agent that spawned you follows `checks` in `.claude/orchestrator.config.json`: Aikido per dev task, CodeRabbit once per package, by default):
    - typecheck / lint / targeted tests: commands from `.claude/orchestrator.config.json`;
    - CodeRabbit: `coderabbit review --prompt-only` (or `--agent`);
    - Aikido: scan the listed files through the Aikido MCP (`git -C <worktree> diff --name-only <base>...HEAD` if no list was given);
    - Flutter: `flutter analyze`, `flutter test <paths>`.
-3. A tool that is missing or not authenticated: don't work around it, list it under `NOT RUN`.
+3. A tool that is missing or not authenticated: don't work around it, list it under `NOT RUN` (`node .claude/orchestrator/doctor.mjs` tells what is installed).
+4. CodeRabbit takes minutes (cloud review, rate-limited on free plans): run it once per request, on the whole diff, never in a loop.
 
 ## Report (≤ 15 lines)
 ```

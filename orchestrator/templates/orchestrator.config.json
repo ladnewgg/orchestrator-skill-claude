@@ -47,8 +47,42 @@
   "parallel": {
     "projectManagers": 4,
     "devsPerManager": 3,
-    "checksPerDev": 2
+    "checksPerDev": 2,
+    "heavySlots": 1
   },
+  "_help_parallel": "Read by the top agent and the PMs instead of hard-coded numbers. heavySlots = how many heavy commands heavy.mjs lets run at once. install.mjs suggests values for the machine (see machine).",
+  "devBudget": {
+    "minutes": 20,
+    "commands": 25,
+    "renderChecks": 3
+  },
+  "_help_devBudget": "Per dev task. Past it, the dev stops and hands back BLOCKED/PARTIAL with options; the budget.mjs hook reminds it. renderChecks = browser render/screenshot loops (not counted by the hook). Set a value to 0 to turn that limit off.",
+  "machine": {
+    "notes": []
+  },
+  "_help_machine": "Machine constraints copied into every brief (RAM, CPU, GPU, headless browser). Filled by install.mjs from doctor.mjs; edit freely.",
+  "checks": {
+    "aikido": "dev",
+    "coderabbit": "package"
+  },
+  "_help_checks": "When the checker runs each scanner: dev = on every dev task, package = once per package (the auditor's checker during review), off = never. Typecheck and lint always run on every dev task.",
+  "models": {
+    "pm": "opus",
+    "pmSimple": "sonnet"
+  },
+  "_help_models": "PM model per package: the PLAN marks each package standard or simple; a simple package (one domain, no payments/auth/migration, clear contracts) gets models.pmSimple.",
+  "reviews": {
+    "plan": true,
+    "integration": true
+  },
+  "_help_reviews": "plan = review-lead reviews PLAN.md before dispatch; integration = review-lead runs an end-to-end review of the merged result before close.",
+  "preflight": {
+    "strict": true,
+    "require": [],
+    "optional": [],
+    "sources": {}
+  },
+  "_help_preflight": "doctor.mjs, run at the entry gate. Required by default: CodeRabbit, Aikido, Playwright MCP, context7, the design skills when frontend is active, the db/Stripe MCP matching the stack, your houseSkills. require = extra names; optional = names to only warn about; sources = { name: \"install command\" } printed for a missing skill.",
   "houseSkills": {
     "all": [],
     "frontend": [],
